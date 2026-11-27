@@ -170,7 +170,9 @@ impl License {
             Self::ApacheV2 => Some("https://www.apache.org/licenses/LICENSE-2.0"),
             Self::Bsd3Clause => Some("https://opensource.org/license/bsd-3-clause"),
             Self::Lgpl21OrLater => Some("https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html"),
-            Self::Lgpl3Only | Self::Lgpl3OrLater => Some("https://www.gnu.org/licenses/lgpl-3.0.html"),
+            Self::Lgpl3Only | Self::Lgpl3OrLater => {
+                Some("https://www.gnu.org/licenses/lgpl-3.0.html")
+            }
             Self::Mpl2 => Some("https://www.mozilla.org/en-US/MPL/2.0/"),
             Self::PublicDomain => None,
             Self::Other => None,

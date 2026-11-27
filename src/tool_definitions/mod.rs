@@ -217,7 +217,7 @@ impl Tool {
             Self::OpenDde => "OpenDDE",
             Self::Boltz2 => "Boltz-2",
             Self::Chai1 => "Chai-1",
-            Self::Protenix => "Protenix-v2",
+            Self::Protenix => "Protenix",
             Self::EsmC => "ESMC",
             Self::EsmFold2 => "ESMFold 2",
             Self::ImmuneBuilder => "ImmuneBuilder",
@@ -327,7 +327,11 @@ impl Tool {
     pub const fn is_supported(self) -> bool {
         if matches!(self, Self::Psi4) {
             return cfg!(all(
-                any(target_os = "linux", target_os = "macos", target_os = "windows"),
+                any(
+                    target_os = "linux",
+                    target_os = "macos",
+                    target_os = "windows"
+                ),
                 any(target_arch = "x86_64", target_arch = "aarch64")
             ));
         }

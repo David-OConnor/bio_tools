@@ -63,6 +63,10 @@ TEMPLATE_AND_RNA_MSA_MODELS = {
 # The only checkpoint whose constraint embedders are enabled; every other model
 # featurizes a `constraint` section and then never reads it.
 CONSTRAINT_MODELS = {"protenix_base_constraint_v0.5.0"}
+# Checkpoints `protenix pred` names but cannot download: ByteDance keeps these
+# weights proprietary, and their URL in protenix/web_service/dependency_url.py
+# answers 403. They run only from a copy already in the checkpoint directory.
+UNRELEASED_MODELS = {"protenix-v2"}
 
 # What one chain is called in Protenix's own input, by the molecule box's type.
 _POLYMERS = {
@@ -227,6 +231,13 @@ def _input_document(payload: dict[str, Any]) -> list[dict[str, Any]]:
     return document
 
 
+def _checkpoint(model: str) -> Path:
+    """Where `protenix pred` loads `model`'s weights from, and downloads them to."""
+
+    root = Path(model_cache_environment()["PROTENIX_ROOT_DIR"])
+    return root / "checkpoint" / f"{model}.pt"
+
+
 def _seed(value: Any) -> int | None:
     if isinstance(value, str) and value.strip() == value and value.isdecimal():
         value = int(value)
@@ -361,7 +372,14 @@ def run(payload: dict[str, Any]) -> dict[str, Any]:
     payload = document_input(payload, "input_json", from_boxes=from_boxes)
     document = _input_document(payload)
 
-    model = _choice(payload, "model", MODELS, "protenix-v2")
+    model = _choice(payload, "model", MODELS, "protenix_base_default_v1.0.0")
+    if model in UNRELEASED_MODELS and not _checkpoint(model).is_file():
+        raise ToolInputError(
+            f"{model}'s weights have not been publicly released, so Protenix "
+            "cannot download them. Choose another model, such as "
+            "protenix_base_default_v1.0.0, or have the runner's operator place "
+            f"a {model}.pt they are licensed to use at {_checkpoint(model)}."
+        )
     seeds = _seeds(payload)
     samples = integer(payload, "samples", default=5, minimum=1, maximum=64)
     steps = integer(payload, "steps", default=200, minimum=1, maximum=1_000)

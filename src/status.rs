@@ -491,10 +491,7 @@ fn required_paths(installer: &Installer, tool: Tool) -> Vec<(PathBuf, &'static s
     if tool == Tool::OpenFold3
         && let Some(cache) = installer.tool_cache_dir(tool)
     {
-        paths.push((
-            cache.join(openfold3::CHECKPOINT),
-            "OpenBind-0 checkpoint",
-        ));
+        paths.push((cache.join(openfold3::CHECKPOINT), "OpenBind-0 checkpoint"));
     }
     if tool == Tool::LigandMpnn {
         paths.extend(

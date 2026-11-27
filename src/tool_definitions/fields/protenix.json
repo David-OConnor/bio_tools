@@ -136,13 +136,13 @@
       "name": "model",
       "label": "Model",
       "kind": "select",
-      "default": "protenix-v2",
+      "default": "protenix_base_default_v1.0.0",
       "required": false,
-      "help": "Checkpoint to run; weights download on first use. protenix-v2 and the v1.0.0 base models add template and RNA MSA support; only protenix_base_constraint_v0.5.0 reads constraints; the mini and tiny models trade accuracy for speed (recommended: 4 cycles and 5 steps), and the ESM and ISM variants add ESM2-3B embeddings for use without MSAs. The protenix pred CLI default is protenix_base_default_v1.0.0.",
+      "help": "Checkpoint to run; weights download on first use, except protenix-v2's: ByteDance has not released those weights, so protenix-v2 runs only from a protenix-v2.pt already in the runner's Protenix checkpoint directory. protenix-v2 and the v1.0.0 base models add template and RNA MSA support; only protenix_base_constraint_v0.5.0 reads constraints; the mini and tiny models trade accuracy for speed (recommended: 4 cycles and 5 steps), and the ESM and ISM variants add ESM2-3B embeddings for use without MSAs. The protenix pred CLI default is protenix_base_default_v1.0.0.",
       "options": [
         {
           "value": "protenix-v2",
-          "label": "protenix-v2 (464M)"
+          "label": "protenix-v2 (464M, weights not public)"
         },
         {
           "value": "protenix_base_default_v1.0.0",
