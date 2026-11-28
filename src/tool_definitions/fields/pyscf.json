@@ -6,7 +6,7 @@
       "kind": "textarea",
       "default": "",
       "required": true,
-      "help": "A Python script using PySCF or GPU4PySCF. Printed output and files written in the working directory are saved.",
+      "help": "A Python script using PySCF or GPU4PySCF. Printed output and files written in the working directory are saved. Use pyscf.tools.molden.from_scf to export molecular orbitals.",
       "options": [],
       "rows": 20,
       "minimum": null,
@@ -542,6 +542,24 @@
       "input_modes": "parameters"
     },
     {
+      "name": "save_molden",
+      "label": "Save molecular orbitals (Molden)",
+      "kind": "checkbox",
+      "default": false,
+      "required": false,
+      "help": "Write the converged SCF orbitals to orbitals.molden.",
+      "options": [],
+      "rows": null,
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "maxlength": null,
+      "accept": "",
+      "task": "",
+      "group": "Output",
+      "input_modes": "parameters"
+    },
+    {
       "name": "device",
       "label": "Compute device",
       "kind": "select",
@@ -641,6 +659,10 @@
     {
       "label": "Calculation",
       "docs_url": "https://pyscf.org/user/scf.html"
+    },
+    {
+      "label": "Output",
+      "docs_url": "https://pyscf.org/pyscf_api_docs/pyscf.tools.html#module-pyscf.tools.molden"
     },
     {
       "label": "Resources",

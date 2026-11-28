@@ -14,13 +14,27 @@ from math import isfinite
 from typing import Any, Mapping
 
 from . import ToolInputError, tool_fields
-from .field_processing import applies, choice, integer, text
+from .field_processing import applies, boolean, choice, integer, text
 
 FIELDS = {field.name: field for field in tool_fields("psi4")}
 MAX_INPUT = FIELDS["psi4_input"].maxlength
 MIB = 2**20
 PSITHON = "psithon"
 PSIAPI = "psiapi"
+MOLDEN_ASSIGN = "_, wfn = "
+MOLDEN_MARKER = "\n# Molden export\n"
+MOLDEN_EXPORT = """\
+# Finite differences return a wavefunction without orbital coefficients.
+if wfn.has_variable('FINDIF NUMBER') and not wfn.has_variable('CBS NUMBER'):
+    saved_variables = {{**psi4.core.scalar_variables(), **psi4.core.array_variables()}}
+    active_molecule = psi4.core.get_active_molecule()
+    _, wfn = psi4.energy({method!r}, molecule=wfn.molecule(), return_wfn=True)
+    psi4.core.set_active_molecule(active_molecule)
+    psi4.core.clean_variables()
+    for name, value in saved_variables.items():
+        psi4.core.set_variable(name, value)
+psi4.molden(wfn, 'orbitals.molden')
+"""
 
 # Driver calls for each calculation, in order.
 DRIVERS = {
@@ -203,6 +217,7 @@ def _validated(payload: Mapping[str, Any]) -> dict[str, Any]:
         "method": method,
         "basis": basis,
         "properties": properties,
+        "save_molden": boolean(payload, "save_molden"),
         "extra_options": _extra_options(payload),
         "scf_maxiter": _optional_integer(payload, "scf_maxiter"),
         "geom_maxiter": _optional_integer(payload, "geom_maxiter"),
@@ -259,17 +274,25 @@ def _python_value(value: Any) -> Any:
     return value
 
 
-def _calls(settings: Mapping[str, Any]) -> list[tuple[str, str, list[tuple[str, Any]]]]:
+def _write_calls(settings: Mapping[str, Any], prefix: str) -> list[str]:
     method = settings["method"]
-    calls = []
-    for driver in DRIVERS[settings["calculation"]]:
+    drivers = DRIVERS[settings["calculation"]]
+    lines = []
+    for index, driver in enumerate(drivers):
         arguments = []
         if driver == "frequency" and settings["frequency_derivative"] != "auto":
             arguments.append(("dertype", int(settings["frequency_derivative"])))
         if driver == "properties" and settings["properties"]:
             arguments.append(("properties", settings["properties"]))
-        calls.append((driver, method, arguments))
-    return calls
+        export = settings["save_molden"] and index == len(drivers) - 1
+        if export:
+            arguments.append(("return_wfn", True))
+        written = ", ".join([repr(method), *(f"{key}={value!r}" for key, value in arguments)])
+        call = f"{prefix}{driver}({written})"
+        lines.append(MOLDEN_ASSIGN + call if export else call)
+    if settings["save_molden"]:
+        lines.extend([MOLDEN_MARKER.strip(), MOLDEN_EXPORT.format(method=method).rstrip()])
+    return lines
 
 
 def _geometry_lines(settings: Mapping[str, Any]) -> list[str]:
@@ -291,9 +314,7 @@ def _psithon(settings: Mapping[str, Any]) -> str:
     for module, entries in blocks.items():
         lines += [f"set {module} {{" if module else "set {", *entries, "}", ""]
 
-    for driver, method, arguments in _calls(settings):
-        written = ", ".join([repr(method), *(f"{key}={value!r}" for key, value in arguments)])
-        lines.append(f"{driver}({written})")
+    lines.extend(_write_calls(settings, ""))
     return "\n".join(lines) + "\n"
 
 
@@ -316,9 +337,7 @@ def _psiapi(settings: Mapping[str, Any]) -> str:
             lines.append(f"    {key!r}: {_python_value(value)!r},")
         lines += ["})", ""]
 
-    for driver, method, arguments in _calls(settings):
-        written = ", ".join([repr(method), *(f"{key}={value!r}" for key, value in arguments)])
-        lines.append(f"psi4.{driver}({written})")
+    lines.extend(_write_calls(settings, "psi4."))
     return "\n".join(lines) + "\n"
 
 
@@ -563,13 +582,26 @@ def to_boxes(document: str, values: Mapping[str, Any] | None = None) -> dict[str
     if len(document) > MAX_INPUT:
         raise ToolInputError(f"Psi4 input is too long (maximum {MAX_INPUT} characters).")
     language = input_format(values or {})
+    body, marker, export = document.replace("\r\n", "\n").rpartition(MOLDEN_MARKER)
+    save_molden = bool(marker)
+    if save_molden:
+        driver_line = body.splitlines()[-1] if body else ""
+        if not (
+            driver_line.startswith(MOLDEN_ASSIGN)
+            and driver_line.rstrip().endswith(", return_wfn=True)")
+        ):
+            raise ToolInputError(NOT_A_FORM)
+        document = body
     boxes = _read_psiapi(document) if language == PSIAPI else _read_psithon(document)
+    boxes["save_molden"] = str(save_molden).lower()
     # Options the input leaves unset stay unset.
     for name in FIELD_OPTIONS:
         boxes.setdefault(name, "" if name == "basis" else FIELDS[name].default)
     boxes.setdefault("frequency_derivative", FIELDS["frequency_derivative"].default)
     boxes.setdefault("properties", "")
     settings = _validated({**(values or {}), **boxes})
+    if save_molden and export.strip() != MOLDEN_EXPORT.format(method=settings["method"]).strip():
+        raise ToolInputError(NOT_A_FORM)
     for name in ("e_convergence", "d_convergence"):
         # The field holds the tolerance, not Psi4's integer shorthand.
         if settings[name] is not None:

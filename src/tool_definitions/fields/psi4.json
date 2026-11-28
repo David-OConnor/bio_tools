@@ -1103,6 +1103,24 @@
       "input_modes": "parameters"
     },
     {
+      "name": "save_molden",
+      "label": "Save molecular orbitals (Molden)",
+      "kind": "checkbox",
+      "default": false,
+      "required": false,
+      "help": "Write orbitals.molden at the final geometry. Finite differences add a single-point calculation.",
+      "options": [],
+      "rows": null,
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "maxlength": null,
+      "accept": "",
+      "task": "",
+      "group": "Output",
+      "input_modes": "parameters"
+    },
+    {
       "name": "threads",
       "label": "CPU threads",
       "kind": "number",
@@ -1179,6 +1197,10 @@
     {
       "label": "Optimization and frequencies",
       "docs_url": "https://psicode.org/psi4manual/master/freq.html"
+    },
+    {
+      "label": "Output",
+      "docs_url": "https://psicode.org/psi4manual/master/molden.html"
     },
     {
       "label": "Resources",

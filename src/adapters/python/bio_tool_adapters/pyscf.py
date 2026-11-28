@@ -33,6 +33,7 @@ def from_boxes(payload: dict) -> str:
     geometry = text(values, "coordinates", max_length=FIELDS["coordinates"].maxlength)
     basis = text(values, "basis", max_length=FIELDS["basis"].maxlength)
     method, calculation, device = map(selected, ("method", "calculation", "device"))
+    save_molden = boolean(values, "save_molden")
     spin = count("spin")
     if spin and method.startswith("R"):
         raise ToolInputError("Select UHF or UKS for nonzero spin.")
@@ -50,6 +51,8 @@ def from_boxes(payload: dict) -> str:
         lines.append("from pyscf.hessian import thermo")
     if calculation == "gradient":
         lines.append("import numpy")
+    if save_molden:
+        lines.append("from pyscf.tools import molden")
 
     # Adjacent string literals keep the geometry readable and safely quoted.
     atoms = geometry.splitlines(keepends=True)
@@ -118,6 +121,11 @@ def from_boxes(payload: dict) -> str:
             "modes = thermo.harmonic_analysis(mol, hessian, imaginary_freq=False)",
             "result['frequencies_cm1'] = modes['freq_wavenumber'].tolist()",
         ]
+    if save_molden:
+        lines += [
+            "host = mf.to_cpu() if backend == 'gpu' else mf",
+            "molden.from_scf(host, 'orbitals.molden', ignore_h=False)",
+        ]
     lines += [
         "mol.tofile('geometry.xyz', format='xyz')",
         "Path('summary.json').write_text(json.dumps(result, allow_nan=False), encoding='utf-8')",
@@ -150,6 +158,7 @@ def to_boxes(document: str, values: dict) -> dict[str, str]:
                 fields["xc"] = str(ast.literal_eval(node.value))
 
         fields["density_fit"] = str("mf.density_fit" in calls).lower()
+        fields["save_molden"] = str("molden.from_scf" in calls).lower()
         fields["device"] = "gpu" if "mf.to_gpu" in calls else "cpu"
         if "find_spec" in calls:
             fields["device"] = "auto"
