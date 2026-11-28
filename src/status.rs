@@ -206,7 +206,8 @@ pub fn status_full(installer: &Installer, tool: Tool) -> ToolStatus {
     };
     let detail = output_detail(&output);
     if !output.status.success()
-        && (tool == Tool::EsmC
+        && (tool == Tool::PyScf
+            || tool == Tool::EsmC
             || tool == Tool::OpenFold3
             || detail.is_empty()
             || detail
@@ -220,6 +221,18 @@ pub fn status_full(installer: &Installer, tool: Tool) -> ToolStatus {
         });
     }
 
+    if tool == Tool::PyScf {
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        if let Some((version, device @ ("GPU" | "CPU"))) = stdout
+            .trim()
+            .lines()
+            .last()
+            .and_then(|line| line.rsplit_once(' '))
+        {
+            return pass(version.to_owned(), Some(device.into()));
+        }
+        return error("PySCF did not report its compute device.");
+    }
     let detail = if detail.is_empty() {
         format!("{} answered its status probe.", tool.name())
     } else {
@@ -343,6 +356,13 @@ fn alphafold3_command(
 /// For commands directly runnable from CLI, launch them with a "help" or "version" command as
 /// a coarse status check.
 fn probe_command(installer: &Installer, tool: Tool) -> Option<CommandSpec> {
+    if tool == Tool::PyScf {
+        return Some(installer.tool_python_command(tool).args([
+            "-I",
+            "-c",
+            crate::install::pyscf::PROBE,
+        ]));
+    }
     if tool == Tool::RdKit {
         return Some(
             installer

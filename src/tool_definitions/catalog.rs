@@ -14,7 +14,7 @@ use crate::{
         boltz2, boltzgen, catpred, chai1, deepimmuno, deepsp, deepstabp, dlkcat, enzymemap, esmc,
         esmfold2, gemmi, genie3, germinal, gromacs, highfold, igblast, igdesign, immunebuilder,
         ligandmpnn, mber, netsolp, opendde, openfold3, orca, pdbbind, placer, proteinmpnn,
-        proteinmpnn_ddg, protenix, psi4, rdkit, retrobiocat, rfantibody, rfdiffusion3, tap,
+        proteinmpnn_ddg, protenix, psi4, pyscf, rdkit, retrobiocat, rfantibody, rfdiffusion3, tap,
         thermompnn, tlimmuno, xtb,
     },
 };
@@ -351,6 +351,7 @@ pub const ALL: &[&CatalogEntry] = &[
     &gromacs::ENTRY,
     &orca::ENTRY,
     &psi4::ENTRY,
+    &pyscf::ENTRY,
     &xtb::ENTRY,
     &gemmi::ENTRY,
     &igblast::ENTRY,

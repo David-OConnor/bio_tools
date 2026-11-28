@@ -33,6 +33,7 @@ pub(crate) mod openfold3;
 mod package_cache;
 pub(crate) mod protein_mpnn;
 pub(crate) mod psi4;
+pub(crate) mod pyscf;
 mod python_tools;
 mod uninstall;
 mod xtb;
@@ -552,6 +553,7 @@ impl Installer {
             Tool::IgBlast => igblast::install(self),
             Tool::Xtb => xtb::install(self),
             Tool::Psi4 => psi4::install(self),
+            Tool::PyScf => pyscf::install(self),
             Tool::Gromacs => gromacs::install(self),
             Tool::HighFold
             | Tool::BindCraft

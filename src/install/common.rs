@@ -337,8 +337,15 @@ impl Installer {
         if !self.succeeds(&mut list) {
             return None;
         }
-        let mut query = Command::new(executable);
-        query.args(["--query-gpu=driver_version", "--format=csv,noheader"]);
+        self.nvidia_query("driver_version")
+    }
+
+    pub(super) fn nvidia_query(&self, field: &str) -> Option<String> {
+        let mut query = Command::new(find_nvidia_smi()?);
+        query.args([
+            format!("--query-gpu={field}"),
+            "--format=csv,noheader".into(),
+        ]);
         let output = self.capture(&mut query).ok()?;
 
         String::from_utf8_lossy(&output.stdout)

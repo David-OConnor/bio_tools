@@ -1,0 +1,350 @@
+{
+  "fields": [
+    {
+      "name": "pyscf_input",
+      "label": "Python script",
+      "kind": "textarea",
+      "default": "",
+      "required": true,
+      "help": "A Python script using PySCF or GPU4PySCF. Printed output and files written in the working directory are saved.",
+      "options": [],
+      "rows": 20,
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "maxlength": 200000,
+      "accept": "",
+      "task": "",
+      "group": "Input",
+      "input_modes": "text"
+    },
+    {
+      "name": "pyscf_input_file",
+      "label": "Python script file",
+      "kind": "file",
+      "default": "",
+      "required": true,
+      "help": "Choose a UTF-8 Python script.",
+      "options": [],
+      "rows": null,
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "maxlength": 200000,
+      "accept": ".py",
+      "task": "",
+      "group": "Input",
+      "input_modes": "upload"
+    },
+    {
+      "name": "coordinates",
+      "label": "Molecular geometry",
+      "kind": "textarea",
+      "default": "O   0.0000   0.0000   0.0000\nH   0.0000  -0.7570   0.5870\nH   0.0000   0.7570   0.5870",
+      "required": true,
+      "help": "Element and Cartesian x, y, z coordinates, one atom per line.",
+      "options": [],
+      "rows": 8,
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "maxlength": 100000,
+      "accept": "",
+      "task": "",
+      "group": "Molecule",
+      "input_modes": "parameters"
+    },
+    {
+      "name": "unit",
+      "label": "Coordinate units",
+      "kind": "select",
+      "default": "Angstrom",
+      "required": true,
+      "help": "Length unit for the input geometry.",
+      "options": [
+        {
+          "value": "Angstrom",
+          "label": "Ångström"
+        },
+        {
+          "value": "Bohr",
+          "label": "Bohr"
+        }
+      ],
+      "rows": null,
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "maxlength": null,
+      "accept": "",
+      "task": "",
+      "group": "Molecule",
+      "input_modes": "parameters"
+    },
+    {
+      "name": "charge",
+      "label": "Molecular charge",
+      "kind": "number",
+      "default": 0,
+      "required": true,
+      "help": "Total charge in elementary charges.",
+      "options": [],
+      "rows": null,
+      "minimum": -50,
+      "maximum": 50,
+      "step": 1,
+      "maxlength": null,
+      "accept": "",
+      "task": "",
+      "group": "Molecule",
+      "input_modes": "parameters"
+    },
+    {
+      "name": "spin",
+      "label": "Spin (2S)",
+      "kind": "number",
+      "default": 0,
+      "required": true,
+      "help": "Number of alpha electrons minus beta electrons. Use 0 for a singlet or 1 for a doublet.",
+      "options": [],
+      "rows": null,
+      "minimum": 0,
+      "maximum": 100,
+      "step": 1,
+      "maxlength": null,
+      "accept": "",
+      "task": "",
+      "group": "Molecule",
+      "input_modes": "parameters"
+    },
+    {
+      "name": "calculation",
+      "label": "Calculation",
+      "kind": "select",
+      "default": "energy",
+      "required": true,
+      "help": "Frequencies are evaluated at the supplied geometry.",
+      "options": [
+        {
+          "value": "energy",
+          "label": "Single-point energy"
+        },
+        {
+          "value": "gradient",
+          "label": "Nuclear gradient"
+        },
+        {
+          "value": "optimize",
+          "label": "Geometry optimization"
+        },
+        {
+          "value": "frequency",
+          "label": "Harmonic frequencies"
+        }
+      ],
+      "rows": null,
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "maxlength": null,
+      "accept": "",
+      "task": "",
+      "group": "Calculation",
+      "input_modes": "parameters"
+    },
+    {
+      "name": "method",
+      "label": "Method",
+      "kind": "select",
+      "default": "RHF",
+      "required": true,
+      "help": "Use an unrestricted method for an open shell.",
+      "options": [
+        {
+          "value": "RHF",
+          "label": "Restricted Hartree–Fock"
+        },
+        {
+          "value": "UHF",
+          "label": "Unrestricted Hartree–Fock"
+        },
+        {
+          "value": "RKS",
+          "label": "Restricted Kohn–Sham DFT"
+        },
+        {
+          "value": "UKS",
+          "label": "Unrestricted Kohn–Sham DFT"
+        }
+      ],
+      "rows": null,
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "maxlength": null,
+      "accept": "",
+      "task": "",
+      "group": "Calculation",
+      "input_modes": "parameters"
+    },
+    {
+      "name": "basis",
+      "label": "Basis set",
+      "kind": "text",
+      "default": "cc-pvdz",
+      "required": true,
+      "help": "PySCF basis name, such as sto-3g, cc-pVDZ or def2-TZVP.",
+      "options": [],
+      "rows": null,
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "maxlength": 200,
+      "accept": "",
+      "task": "",
+      "group": "Calculation",
+      "input_modes": "parameters"
+    },
+    {
+      "name": "xc",
+      "label": "DFT functional",
+      "kind": "text",
+      "default": "b3lyp",
+      "required": false,
+      "help": "Exchange-correlation functional used by RKS and UKS.",
+      "options": [],
+      "rows": null,
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "maxlength": 200,
+      "accept": "",
+      "task": "",
+      "group": "Calculation",
+      "input_modes": "parameters"
+    },
+    {
+      "name": "density_fit",
+      "label": "Density fitting",
+      "kind": "checkbox",
+      "default": true,
+      "required": false,
+      "help": "Use an auxiliary basis for the two-electron integrals.",
+      "options": [],
+      "rows": null,
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "maxlength": null,
+      "accept": "",
+      "task": "",
+      "group": "Calculation",
+      "input_modes": "parameters"
+    },
+    {
+      "name": "device",
+      "label": "Compute device",
+      "kind": "select",
+      "default": "auto",
+      "required": true,
+      "help": "Automatic uses GPU4PySCF when installed.",
+      "options": [
+        {
+          "value": "auto",
+          "label": "Automatic"
+        },
+        {
+          "value": "cpu",
+          "label": "CPU"
+        },
+        {
+          "value": "gpu",
+          "label": "NVIDIA GPU (GPU4PySCF)"
+        }
+      ],
+      "rows": null,
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "maxlength": null,
+      "accept": "",
+      "task": "",
+      "group": "Resources",
+      "input_modes": "parameters"
+    },
+    {
+      "name": "threads",
+      "label": "CPU threads",
+      "kind": "number",
+      "default": 1,
+      "required": true,
+      "help": "Threads available to PySCF.",
+      "options": [],
+      "rows": null,
+      "minimum": 1,
+      "maximum": 256,
+      "step": 1,
+      "maxlength": null,
+      "accept": "",
+      "task": "",
+      "group": "Resources",
+      "input_modes": "parameters"
+    },
+    {
+      "name": "memory_mb",
+      "label": "Memory (MB)",
+      "kind": "number",
+      "default": 2000,
+      "required": true,
+      "help": "PySCF host memory budget in decimal megabytes.",
+      "options": [],
+      "rows": null,
+      "minimum": 64,
+      "maximum": 1048576,
+      "step": 1,
+      "maxlength": null,
+      "accept": "",
+      "task": "",
+      "group": "Resources",
+      "input_modes": "parameters"
+    }
+  ],
+  "tasks": [],
+  "input_modes": {
+    "name": "input_mode",
+    "label": "Input mode",
+    "default": "parameters",
+    "options": [
+      {
+        "value": "parameters",
+        "label": "Set parameters here"
+      },
+      {
+        "value": "text",
+        "label": "Enter Python"
+      },
+      {
+        "value": "upload",
+        "label": "Upload a Python file"
+      }
+    ]
+  },
+  "field_groups": [
+    {
+      "label": "Input",
+      "docs_url": "https://pyscf.org/user/using.html"
+    },
+    {
+      "label": "Molecule",
+      "docs_url": "https://pyscf.org/user/gto.html"
+    },
+    {
+      "label": "Calculation",
+      "docs_url": "https://pyscf.org/user/scf.html"
+    },
+    {
+      "label": "Resources",
+      "docs_url": "https://pyscf.org/user/gpu.html"
+    }
+  ]
+}

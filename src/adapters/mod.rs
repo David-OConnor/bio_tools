@@ -105,6 +105,10 @@ const FILES: &[(&str, &[u8])] = &[
         include_bytes!("python/bio_tool_adapters/protenix.py"),
     ),
     (
+        "bio_tool_adapters/pyscf.py",
+        include_bytes!("python/bio_tool_adapters/pyscf.py"),
+    ),
+    (
         "bio_tool_adapters/psi4.py",
         include_bytes!("python/bio_tool_adapters/psi4.py"),
     ),

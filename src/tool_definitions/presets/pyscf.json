@@ -1,0 +1,39 @@
+[
+  {
+    "id": "water_energy",
+    "label": "Water · Hartree–Fock energy",
+    "description": "A density-fitted RHF/cc-pVDZ single point on water.",
+    "values": {
+      "input_mode": "parameters",
+      "coordinates": "O   0.0000   0.0000   0.0000\nH   0.0000  -0.7570   0.5870\nH   0.0000   0.7570   0.5870",
+      "method": "RHF",
+      "basis": "cc-pvdz",
+      "calculation": "energy"
+    }
+  },
+  {
+    "id": "water_gpu_gradient",
+    "label": "Water · GPU DFT gradient",
+    "description": "Density-fitted B3LYP nuclear gradient using GPU4PySCF.",
+    "source_url": "https://pyscf.org/user/gpu.html",
+    "values": {
+      "input_mode": "parameters",
+      "coordinates": "O   0.0000   0.0000   0.0000\nH   0.0000  -0.7570   0.5870\nH   0.0000   0.7570   0.5870",
+      "method": "RKS",
+      "basis": "def2-tzvp",
+      "xc": "b3lyp",
+      "device": "gpu",
+      "density_fit": true,
+      "calculation": "gradient"
+    }
+  },
+  {
+    "id": "h2_python",
+    "label": "Hydrogen · Python script",
+    "description": "Run a minimal PySCF script and print its total energy.",
+    "values": {
+      "input_mode": "text",
+      "pyscf_input": "from pyscf import gto, scf\n\nmol = gto.M(atom='H 0 0 0; H 0 0 0.74', basis='sto-3g')\nprint(scf.RHF(mol).kernel())\n"
+    }
+  }
+]

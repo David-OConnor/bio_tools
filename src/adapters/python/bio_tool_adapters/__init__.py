@@ -197,18 +197,16 @@ def executable(env_name: str, *names: str) -> str:
     )
 
 
-def _override(env_name: str) -> str | None:
+def _override(env_name: str, *, interpreter: bool = False) -> str | None:
     """An operator-supplied absolute path for a tool, if one is configured."""
 
     configured = os.getenv(env_name)
     if not configured:
         return None
     resolved = shutil.which(configured)
-    if resolved:
-        return str(Path(resolved).resolve())
-    path = Path(configured).expanduser()
+    path = Path(resolved or configured).expanduser()
     if path.is_file():
-        return str(path.resolve())
+        return str(path.absolute() if interpreter else path.resolve())
     raise ToolUnavailable(f"{env_name} points to a file that cannot be found.")
 
 
@@ -250,7 +248,7 @@ def tool_python(environment: str, env_name: str) -> str:
     inside the server's own environment.
     """
 
-    override = _override("BIO_TOOLS_ADAPTER_PYTHON") or _override(env_name)
+    override = _override("BIO_TOOLS_ADAPTER_PYTHON", interpreter=True) or _override(env_name, interpreter=True)
     if override:
         return override
 
