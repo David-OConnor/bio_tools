@@ -818,7 +818,13 @@ fn catalog_fields(
         ] {
             kwargs.set_item(key, get(key)?)?;
         }
-        for key in ["group", "input_modes", "help_note", "molecule_features"] {
+        for key in [
+            "group",
+            "input_modes",
+            "help_note",
+            "molecule_features",
+            "hidden_when",
+        ] {
             if let Some(value) = descriptor.get_item(key)? {
                 kwargs.set_item(key, value)?;
             }
@@ -838,7 +844,13 @@ fn catalog_fields(
                 let option = option.cast::<PyDict>()?;
                 let value = option.get_item("value")?.expect("serialized option value");
                 let label = option.get_item("label")?.expect("serialized option label");
-                options.append(option_type.call1(py, (value, label))?)?;
+                let extra = PyDict::new(py);
+                for key in ["group", "help"] {
+                    if let Some(item) = option.get_item(key)? {
+                        extra.set_item(key, item)?;
+                    }
+                }
+                options.append(option_type.call(py, (value, label), Some(&extra))?)?;
             }
         }
         kwargs.set_item("options", options)?;

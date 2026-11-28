@@ -44,4 +44,6 @@ cache-keys = [
     { file = "src/**/*.rs" },
     { file = "../Cargo.toml" },
     { file = "../src/**/*.rs" },
+    # Field and preset definitions, compiled into the crate with include_str!.
+    { file = "../src/**/*.json" },
 ]

@@ -190,11 +190,180 @@
     {
       "name": "basis",
       "label": "Basis set",
-      "kind": "text",
+      "kind": "combobox",
       "default": "cc-pvdz",
       "required": true,
       "help": "PySCF basis name, such as sto-3g, cc-pVDZ or def2-TZVP.",
-      "options": [],
+      "options": [
+        {
+          "value": "sto-3g",
+          "label": "STO-3G",
+          "group": "Pople",
+          "help": ""
+        },
+        {
+          "value": "3-21g",
+          "label": "3-21G",
+          "group": "Pople",
+          "help": ""
+        },
+        {
+          "value": "6-31g",
+          "label": "6-31G",
+          "group": "Pople",
+          "help": ""
+        },
+        {
+          "value": "6-31g*",
+          "label": "6-31G*",
+          "group": "Pople",
+          "help": ""
+        },
+        {
+          "value": "6-31g**",
+          "label": "6-31G**",
+          "group": "Pople",
+          "help": ""
+        },
+        {
+          "value": "6-31+g*",
+          "label": "6-31+G*",
+          "group": "Pople",
+          "help": ""
+        },
+        {
+          "value": "6-311g**",
+          "label": "6-311G**",
+          "group": "Pople",
+          "help": ""
+        },
+        {
+          "value": "6-311+g(2d,p)",
+          "label": "6-311+G(2d,p)",
+          "group": "Pople",
+          "help": ""
+        },
+        {
+          "value": "6-311++g(2d,2p)",
+          "label": "6-311++G(2d,2p)",
+          "group": "Pople",
+          "help": ""
+        },
+        {
+          "value": "cc-pvdz",
+          "label": "cc-pVDZ",
+          "group": "Dunning",
+          "help": ""
+        },
+        {
+          "value": "cc-pvtz",
+          "label": "cc-pVTZ",
+          "group": "Dunning",
+          "help": ""
+        },
+        {
+          "value": "cc-pvqz",
+          "label": "cc-pVQZ",
+          "group": "Dunning",
+          "help": ""
+        },
+        {
+          "value": "aug-cc-pvdz",
+          "label": "aug-cc-pVDZ",
+          "group": "Dunning",
+          "help": "Diffuse; anions and weak interactions."
+        },
+        {
+          "value": "aug-cc-pvtz",
+          "label": "aug-cc-pVTZ",
+          "group": "Dunning",
+          "help": "Diffuse; anions and weak interactions."
+        },
+        {
+          "value": "aug-cc-pvqz",
+          "label": "aug-cc-pVQZ",
+          "group": "Dunning",
+          "help": "Diffuse; anions and weak interactions."
+        },
+        {
+          "value": "cc-pcvdz",
+          "label": "cc-pCVDZ",
+          "group": "Dunning",
+          "help": "Core-valence."
+        },
+        {
+          "value": "def2-svp",
+          "label": "def2-SVP",
+          "group": "Karlsruhe",
+          "help": ""
+        },
+        {
+          "value": "def2-svpd",
+          "label": "def2-SVPD",
+          "group": "Karlsruhe",
+          "help": ""
+        },
+        {
+          "value": "def2-tzvp",
+          "label": "def2-TZVP",
+          "group": "Karlsruhe",
+          "help": ""
+        },
+        {
+          "value": "def2-tzvpd",
+          "label": "def2-TZVPD",
+          "group": "Karlsruhe",
+          "help": ""
+        },
+        {
+          "value": "def2-tzvpp",
+          "label": "def2-TZVPP",
+          "group": "Karlsruhe",
+          "help": ""
+        },
+        {
+          "value": "def2-tzvppd",
+          "label": "def2-TZVPPD",
+          "group": "Karlsruhe",
+          "help": ""
+        },
+        {
+          "value": "def2-qzvp",
+          "label": "def2-QZVP",
+          "group": "Karlsruhe",
+          "help": ""
+        },
+        {
+          "value": "def2-qzvpp",
+          "label": "def2-QZVPP",
+          "group": "Karlsruhe",
+          "help": ""
+        },
+        {
+          "value": "pcseg-0",
+          "label": "pcseg-0",
+          "group": "Jensen",
+          "help": ""
+        },
+        {
+          "value": "pcseg-1",
+          "label": "pcseg-1",
+          "group": "Jensen",
+          "help": ""
+        },
+        {
+          "value": "pcseg-2",
+          "label": "pcseg-2",
+          "group": "Jensen",
+          "help": ""
+        },
+        {
+          "value": "aug-pcseg-1",
+          "label": "aug-pcseg-1",
+          "group": "Jensen",
+          "help": ""
+        }
+      ],
       "rows": null,
       "minimum": null,
       "maximum": null,
@@ -208,11 +377,138 @@
     {
       "name": "xc",
       "label": "DFT functional",
-      "kind": "text",
+      "kind": "combobox",
       "default": "b3lyp",
       "required": false,
-      "help": "Exchange-correlation functional used by RKS and UKS.",
-      "options": [],
+      "help": "Exchange-correlation functional used by RKS and UKS: any name PySCF accepts, such as b3lyp, wb97m-v or b88,lyp.",
+      "options": [
+        {
+          "value": "svwn",
+          "label": "SVWN",
+          "group": "LDA",
+          "help": ""
+        },
+        {
+          "value": "blyp",
+          "label": "BLYP",
+          "group": "GGA",
+          "help": ""
+        },
+        {
+          "value": "bp86",
+          "label": "BP86",
+          "group": "GGA",
+          "help": ""
+        },
+        {
+          "value": "pbe",
+          "label": "PBE",
+          "group": "GGA",
+          "help": ""
+        },
+        {
+          "value": "revpbe",
+          "label": "revPBE",
+          "group": "GGA",
+          "help": ""
+        },
+        {
+          "value": "tpss",
+          "label": "TPSS",
+          "group": "Meta-GGA",
+          "help": ""
+        },
+        {
+          "value": "scan",
+          "label": "SCAN",
+          "group": "Meta-GGA",
+          "help": ""
+        },
+        {
+          "value": "r2scan",
+          "label": "r2SCAN",
+          "group": "Meta-GGA",
+          "help": ""
+        },
+        {
+          "value": "m06-l",
+          "label": "M06-L",
+          "group": "Meta-GGA",
+          "help": ""
+        },
+        {
+          "value": "b97m-v",
+          "label": "B97M-V",
+          "group": "Meta-GGA",
+          "help": "Includes VV10 dispersion."
+        },
+        {
+          "value": "b3lyp",
+          "label": "B3LYP",
+          "group": "Hybrid",
+          "help": ""
+        },
+        {
+          "value": "pbe0",
+          "label": "PBE0",
+          "group": "Hybrid",
+          "help": ""
+        },
+        {
+          "value": "tpssh",
+          "label": "TPSSh",
+          "group": "Hybrid",
+          "help": ""
+        },
+        {
+          "value": "m06-2x",
+          "label": "M06-2X",
+          "group": "Hybrid",
+          "help": ""
+        },
+        {
+          "value": "pw6b95",
+          "label": "PW6B95",
+          "group": "Hybrid",
+          "help": ""
+        },
+        {
+          "value": "x3lyp",
+          "label": "X3LYP",
+          "group": "Hybrid",
+          "help": ""
+        },
+        {
+          "value": "wb97x",
+          "label": "ωB97X",
+          "group": "Range-separated hybrid",
+          "help": ""
+        },
+        {
+          "value": "wb97x-v",
+          "label": "ωB97X-V",
+          "group": "Range-separated hybrid",
+          "help": "Includes VV10 dispersion."
+        },
+        {
+          "value": "wb97m-v",
+          "label": "ωB97M-V",
+          "group": "Range-separated hybrid",
+          "help": "Includes VV10 dispersion."
+        },
+        {
+          "value": "cam-b3lyp",
+          "label": "CAM-B3LYP",
+          "group": "Range-separated hybrid",
+          "help": ""
+        },
+        {
+          "value": "hse06",
+          "label": "HSE06",
+          "group": "Range-separated hybrid",
+          "help": "Screened hybrid: exact exchange at short range only."
+        }
+      ],
       "rows": null,
       "minimum": null,
       "maximum": null,
@@ -221,7 +517,11 @@
       "accept": "",
       "task": "",
       "group": "Calculation",
-      "input_modes": "parameters"
+      "input_modes": "parameters",
+      "hidden_when": {
+        "field": "method",
+        "pattern": "^[RU]HF$"
+      }
     },
     {
       "name": "density_fit",

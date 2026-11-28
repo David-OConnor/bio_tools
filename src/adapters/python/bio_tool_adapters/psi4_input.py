@@ -14,7 +14,7 @@ from math import isfinite
 from typing import Any, Mapping
 
 from . import ToolInputError, tool_fields
-from .field_processing import choice, integer, text
+from .field_processing import applies, choice, integer, text
 
 FIELDS = {field.name: field for field in tool_fields("psi4")}
 MAX_INPUT = FIELDS["psi4_input"].maxlength
@@ -187,6 +187,12 @@ def _validated(payload: Mapping[str, Any]) -> dict[str, Any]:
     properties = [item.lower() for item in properties if item]
     if any(not re.fullmatch(IDENT, item) for item in properties):
         raise ToolInputError("List properties by name, for example dipole, mulliken_charges.")
+    method = _model(payload, "method", required=True)
+    # A composite method uses its own basis only while BASIS is unset.
+    basis = _model(payload, "basis", required=False) if applies(FIELDS["basis"], {"method": method}) else ""
+    if "[" in basis:
+        # Psi4 extrapolates a bracketed basis only when it is part of the method string.
+        method, basis = f"{method}/{basis}", ""
     settings = {
         "input_format": input_format(payload),
         "coordinates": coordinates,
@@ -194,8 +200,8 @@ def _validated(payload: Mapping[str, Any]) -> dict[str, Any]:
         "charge": _optional_integer(payload, "charge"),
         "multiplicity": _optional_integer(payload, "multiplicity"),
         "calculation": _choice(payload, "calculation"),
-        "method": _model(payload, "method", required=True),
-        "basis": _model(payload, "basis", required=False),
+        "method": method,
+        "basis": basis,
         "properties": properties,
         "extra_options": _extra_options(payload),
         "scf_maxiter": _optional_integer(payload, "scf_maxiter"),
@@ -354,6 +360,10 @@ def _store_calls(boxes: dict[str, Any], calls: list[tuple[str, str, dict[str, An
         raise ToolInputError(NOT_A_FORM)
     boxes["calculation"] = calculation
     boxes["method"] = calls[0][1]
+    # The form writes a bracketed basis into the method string; read it back into its own box.
+    method, slash, basis = calls[0][1].partition("/")
+    if slash and "[" in basis and not boxes.get("basis"):
+        boxes["method"], boxes["basis"] = method, basis
     for driver, _, arguments in calls:
         if "dertype" in arguments:
             boxes["frequency_derivative"] = str(arguments["dertype"])

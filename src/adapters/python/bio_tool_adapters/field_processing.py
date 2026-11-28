@@ -477,10 +477,13 @@ def safe_name(
 
 @dataclass
 class Option:
-    """One choice offered by a `select` field."""
+    """One choice offered by a `select` or `combobox` field."""
 
     value: str
     label: str
+    # Consecutive options sharing a group are listed under it.
+    group: str = ""
+    help: str = ""
 
 
 # The molecule types shown by a `molecule_builder` field's type dropdown, for
@@ -528,3 +531,17 @@ class Field:
     # of them. Empty means the field is shown (and submitted) no matter which
     # task is selected. Meaningless when Spec.tasks is empty.
     task: str = ""
+    # {"field", "pattern", "note"}: the field does not apply, and its value is
+    # ignored, while `pattern` (a case-insensitive regex) is found in the
+    # trimmed value of `field`. `note` optionally says why, in its place.
+    hidden_when: dict[str, str] = dataclass_field(default_factory=dict)
+
+
+def applies(field: Field, values: dict[str, Any]) -> bool:
+    """Whether `field` applies given the other values, per its `hidden_when`."""
+
+    rule = field.hidden_when
+    if not rule:
+        return True
+    value = str(values.get(rule["field"], "")).strip()
+    return re.search(rule["pattern"], value, re.IGNORECASE) is None

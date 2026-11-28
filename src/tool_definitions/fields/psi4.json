@@ -185,11 +185,294 @@
     {
       "name": "method",
       "label": "Method",
-      "kind": "text",
+      "kind": "combobox",
       "default": "hf",
       "required": true,
       "help": "Any Psi4 method, such as scf, b3lyp-d3bj, wb97x-v, mp2, ccsd(t), sapt0 or eom-ccsd. Use method/basis for a composite or extrapolated basis, such as mp2/cc-pv[tq]z.",
-      "options": [],
+      "options": [
+        {
+          "value": "scf",
+          "label": "SCF",
+          "group": "Hartree–Fock",
+          "help": "HF, or DFT if dft_functional is set."
+        },
+        {
+          "value": "hf",
+          "label": "HF",
+          "group": "Hartree–Fock",
+          "help": "No electron correlation."
+        },
+        {
+          "value": "hf3c",
+          "label": "HF-3c",
+          "group": "Composite (built-in basis)",
+          "help": "Low-cost Hartree–Fock composite for geometries of large molecules."
+        },
+        {
+          "value": "pbeh3c",
+          "label": "PBEh-3c",
+          "group": "Composite (built-in basis)",
+          "help": "Hybrid DFT composite for geometries and noncovalent interactions."
+        },
+        {
+          "value": "r2scan3c",
+          "label": "r2SCAN-3c",
+          "group": "Composite (built-in basis)",
+          "help": "Meta-GGA composite. A robust, fast default for geometries and energies."
+        },
+        {
+          "value": "b973c",
+          "label": "B97-3c",
+          "group": "Composite (built-in basis)",
+          "help": "Low-cost GGA composite for geometries and noncovalent interactions."
+        },
+        {
+          "value": "wb97x3c",
+          "label": "ωB97X-3c",
+          "group": "Composite (built-in basis)",
+          "help": "Range-separated hybrid composite with the vDZP basis."
+        },
+        {
+          "value": "blyp",
+          "label": "BLYP",
+          "group": "GGA",
+          "help": ""
+        },
+        {
+          "value": "bp86",
+          "label": "BP86",
+          "group": "GGA",
+          "help": ""
+        },
+        {
+          "value": "pbe",
+          "label": "PBE",
+          "group": "GGA",
+          "help": ""
+        },
+        {
+          "value": "revpbe",
+          "label": "revPBE",
+          "group": "GGA",
+          "help": ""
+        },
+        {
+          "value": "b97-d3bj",
+          "label": "B97-D3(BJ)",
+          "group": "GGA",
+          "help": "Includes D3 dispersion."
+        },
+        {
+          "value": "tpss",
+          "label": "TPSS",
+          "group": "Meta-GGA",
+          "help": ""
+        },
+        {
+          "value": "scan",
+          "label": "SCAN",
+          "group": "Meta-GGA",
+          "help": ""
+        },
+        {
+          "value": "r2scan",
+          "label": "r2SCAN",
+          "group": "Meta-GGA",
+          "help": ""
+        },
+        {
+          "value": "m06-l",
+          "label": "M06-L",
+          "group": "Meta-GGA",
+          "help": ""
+        },
+        {
+          "value": "b97m-v",
+          "label": "B97M-V",
+          "group": "Meta-GGA",
+          "help": "Includes VV10 dispersion."
+        },
+        {
+          "value": "b3lyp",
+          "label": "B3LYP",
+          "group": "Hybrid",
+          "help": ""
+        },
+        {
+          "value": "b3lyp-d3bj",
+          "label": "B3LYP-D3(BJ)",
+          "group": "Hybrid",
+          "help": "Includes D3 dispersion."
+        },
+        {
+          "value": "pbe0",
+          "label": "PBE0",
+          "group": "Hybrid",
+          "help": ""
+        },
+        {
+          "value": "pbe0-d3bj",
+          "label": "PBE0-D3(BJ)",
+          "group": "Hybrid",
+          "help": "Includes D3 dispersion."
+        },
+        {
+          "value": "tpssh",
+          "label": "TPSSh",
+          "group": "Hybrid",
+          "help": ""
+        },
+        {
+          "value": "m06-2x",
+          "label": "M06-2X",
+          "group": "Hybrid",
+          "help": ""
+        },
+        {
+          "value": "pw6b95",
+          "label": "PW6B95",
+          "group": "Hybrid",
+          "help": ""
+        },
+        {
+          "value": "x3lyp",
+          "label": "X3LYP",
+          "group": "Hybrid",
+          "help": ""
+        },
+        {
+          "value": "wb97x",
+          "label": "ωB97X",
+          "group": "Range-separated hybrid",
+          "help": ""
+        },
+        {
+          "value": "wb97x-d",
+          "label": "ωB97X-D",
+          "group": "Range-separated hybrid",
+          "help": "Includes dispersion."
+        },
+        {
+          "value": "wb97x-d3bj",
+          "label": "ωB97X-D3(BJ)",
+          "group": "Range-separated hybrid",
+          "help": "Includes D3 dispersion."
+        },
+        {
+          "value": "wb97x-v",
+          "label": "ωB97X-V",
+          "group": "Range-separated hybrid",
+          "help": "Includes VV10 dispersion."
+        },
+        {
+          "value": "wb97m-v",
+          "label": "ωB97M-V",
+          "group": "Range-separated hybrid",
+          "help": "Includes VV10 dispersion."
+        },
+        {
+          "value": "cam-b3lyp",
+          "label": "CAM-B3LYP",
+          "group": "Range-separated hybrid",
+          "help": ""
+        },
+        {
+          "value": "b2plyp",
+          "label": "B2PLYP",
+          "group": "Double hybrid",
+          "help": ""
+        },
+        {
+          "value": "b2plyp-d3bj",
+          "label": "B2PLYP-D3(BJ)",
+          "group": "Double hybrid",
+          "help": "Includes D3 dispersion."
+        },
+        {
+          "value": "dsd-pbep86",
+          "label": "DSD-PBEP86",
+          "group": "Double hybrid",
+          "help": ""
+        },
+        {
+          "value": "pwpb95",
+          "label": "PWPB95",
+          "group": "Double hybrid",
+          "help": ""
+        },
+        {
+          "value": "mp2",
+          "label": "MP2",
+          "group": "Wavefunction",
+          "help": "Second-order perturbation theory for electron correlation."
+        },
+        {
+          "value": "scs-mp2",
+          "label": "SCS-MP2",
+          "group": "Wavefunction",
+          "help": "Scales same-spin and opposite-spin MP2 correlation separately."
+        },
+        {
+          "value": "mp2.5",
+          "label": "MP2.5",
+          "group": "Wavefunction",
+          "help": "Averages MP2 and MP3 energies."
+        },
+        {
+          "value": "mp3",
+          "label": "MP3",
+          "group": "Wavefunction",
+          "help": "Third-order perturbation theory for electron correlation."
+        },
+        {
+          "value": "omp2",
+          "label": "OMP2",
+          "group": "Wavefunction",
+          "help": "Orbital-optimized MP2."
+        },
+        {
+          "value": "cisd",
+          "label": "CISD",
+          "group": "Wavefunction",
+          "help": "Configuration interaction with single and double excitations."
+        },
+        {
+          "value": "ccsd",
+          "label": "CCSD",
+          "group": "Wavefunction",
+          "help": "Coupled cluster with single and double excitations."
+        },
+        {
+          "value": "ccsd(t)",
+          "label": "CCSD(T)",
+          "group": "Wavefunction",
+          "help": "CCSD with perturbative triples. A benchmark for single-reference systems."
+        },
+        {
+          "value": "fno-ccsd(t)",
+          "label": "FNO-CCSD(T)",
+          "group": "Wavefunction",
+          "help": "CCSD(T) with frozen natural orbitals; cheaper."
+        },
+        {
+          "value": "eom-ccsd",
+          "label": "EOM-CCSD",
+          "group": "Wavefunction",
+          "help": "Excited states. Set roots_per_irrep in Additional options."
+        },
+        {
+          "value": "sapt0",
+          "label": "SAPT0",
+          "group": "SAPT (two fragments)",
+          "help": "Low-cost interaction energy decomposition. Separate the fragments with -- in the geometry."
+        },
+        {
+          "value": "sapt2+",
+          "label": "SAPT2+",
+          "group": "SAPT (two fragments)",
+          "help": "Higher-order interaction energy decomposition. Separate the fragments with -- in the geometry."
+        }
+      ],
       "rows": null,
       "minimum": null,
       "maximum": null,
@@ -203,11 +486,228 @@
     {
       "name": "basis",
       "label": "Basis set",
-      "kind": "text",
+      "kind": "combobox",
       "default": "cc-pvdz",
       "required": false,
-      "help": "Any Psi4 basis set, such as cc-pVDZ, def2-TZVP or aug-cc-pV[DT]Z. Leave blank when the method includes its basis.",
-      "options": [],
+      "help": "Any Psi4 basis set, such as cc-pVDZ, def2-TZVP or aug-cc-pV[DT]Z. A bracketed basis is extrapolated to the complete basis set limit.",
+      "options": [
+        {
+          "value": "",
+          "label": "None",
+          "group": "",
+          "help": "Leave the global basis unset."
+        },
+        {
+          "value": "sto-3g",
+          "label": "STO-3G",
+          "group": "Pople",
+          "help": ""
+        },
+        {
+          "value": "3-21g",
+          "label": "3-21G",
+          "group": "Pople",
+          "help": ""
+        },
+        {
+          "value": "6-31g",
+          "label": "6-31G",
+          "group": "Pople",
+          "help": ""
+        },
+        {
+          "value": "6-31g*",
+          "label": "6-31G*",
+          "group": "Pople",
+          "help": ""
+        },
+        {
+          "value": "6-31g**",
+          "label": "6-31G**",
+          "group": "Pople",
+          "help": ""
+        },
+        {
+          "value": "6-31+g*",
+          "label": "6-31+G*",
+          "group": "Pople",
+          "help": ""
+        },
+        {
+          "value": "6-311g**",
+          "label": "6-311G**",
+          "group": "Pople",
+          "help": ""
+        },
+        {
+          "value": "6-311+g(2d,p)",
+          "label": "6-311+G(2d,p)",
+          "group": "Pople",
+          "help": ""
+        },
+        {
+          "value": "6-311++g(2d,2p)",
+          "label": "6-311++G(2d,2p)",
+          "group": "Pople",
+          "help": ""
+        },
+        {
+          "value": "cc-pvdz",
+          "label": "cc-pVDZ",
+          "group": "Dunning",
+          "help": ""
+        },
+        {
+          "value": "cc-pvtz",
+          "label": "cc-pVTZ",
+          "group": "Dunning",
+          "help": ""
+        },
+        {
+          "value": "cc-pvqz",
+          "label": "cc-pVQZ",
+          "group": "Dunning",
+          "help": ""
+        },
+        {
+          "value": "aug-cc-pvdz",
+          "label": "aug-cc-pVDZ",
+          "group": "Dunning",
+          "help": "Diffuse; anions and weak interactions."
+        },
+        {
+          "value": "aug-cc-pvtz",
+          "label": "aug-cc-pVTZ",
+          "group": "Dunning",
+          "help": "Diffuse; anions and weak interactions."
+        },
+        {
+          "value": "aug-cc-pvqz",
+          "label": "aug-cc-pVQZ",
+          "group": "Dunning",
+          "help": "Diffuse; anions and weak interactions."
+        },
+        {
+          "value": "jun-cc-pvdz",
+          "label": "jun-cc-pVDZ",
+          "group": "Dunning",
+          "help": "Partially augmented."
+        },
+        {
+          "value": "jun-cc-pvtz",
+          "label": "jun-cc-pVTZ",
+          "group": "Dunning",
+          "help": "Partially augmented."
+        },
+        {
+          "value": "cc-pcvdz",
+          "label": "cc-pCVDZ",
+          "group": "Dunning",
+          "help": "Core-valence."
+        },
+        {
+          "value": "def2-sv(p)",
+          "label": "def2-SV(P)",
+          "group": "Karlsruhe",
+          "help": ""
+        },
+        {
+          "value": "def2-svp",
+          "label": "def2-SVP",
+          "group": "Karlsruhe",
+          "help": ""
+        },
+        {
+          "value": "def2-svpd",
+          "label": "def2-SVPD",
+          "group": "Karlsruhe",
+          "help": ""
+        },
+        {
+          "value": "def2-tzvp",
+          "label": "def2-TZVP",
+          "group": "Karlsruhe",
+          "help": ""
+        },
+        {
+          "value": "def2-tzvpd",
+          "label": "def2-TZVPD",
+          "group": "Karlsruhe",
+          "help": ""
+        },
+        {
+          "value": "def2-tzvpp",
+          "label": "def2-TZVPP",
+          "group": "Karlsruhe",
+          "help": ""
+        },
+        {
+          "value": "def2-tzvppd",
+          "label": "def2-TZVPPD",
+          "group": "Karlsruhe",
+          "help": ""
+        },
+        {
+          "value": "def2-qzvp",
+          "label": "def2-QZVP",
+          "group": "Karlsruhe",
+          "help": ""
+        },
+        {
+          "value": "def2-qzvpp",
+          "label": "def2-QZVPP",
+          "group": "Karlsruhe",
+          "help": ""
+        },
+        {
+          "value": "pcseg-0",
+          "label": "pcseg-0",
+          "group": "Jensen",
+          "help": ""
+        },
+        {
+          "value": "pcseg-1",
+          "label": "pcseg-1",
+          "group": "Jensen",
+          "help": ""
+        },
+        {
+          "value": "pcseg-2",
+          "label": "pcseg-2",
+          "group": "Jensen",
+          "help": ""
+        },
+        {
+          "value": "aug-pcseg-1",
+          "label": "aug-pcseg-1",
+          "group": "Jensen",
+          "help": ""
+        },
+        {
+          "value": "cc-pv[dt]z",
+          "label": "cc-pV[DT]Z",
+          "group": "Extrapolated",
+          "help": "Two-point extrapolation to the basis set limit."
+        },
+        {
+          "value": "cc-pv[tq]z",
+          "label": "cc-pV[TQ]Z",
+          "group": "Extrapolated",
+          "help": "Two-point extrapolation to the basis set limit."
+        },
+        {
+          "value": "aug-cc-pv[dt]z",
+          "label": "aug-cc-pV[DT]Z",
+          "group": "Extrapolated",
+          "help": "Two-point extrapolation to the basis set limit."
+        },
+        {
+          "value": "aug-cc-pv[tq]z",
+          "label": "aug-cc-pV[TQ]Z",
+          "group": "Extrapolated",
+          "help": "Two-point extrapolation to the basis set limit."
+        }
+      ],
       "rows": null,
       "minimum": null,
       "maximum": null,
@@ -216,7 +716,12 @@
       "accept": "",
       "task": "",
       "group": "Calculation",
-      "input_modes": "parameters"
+      "input_modes": "parameters",
+      "hidden_when": {
+        "field": "method",
+        "pattern": "/|^(hf-?3c|pbeh-?3c|r2scan-?3c|b97-?3c|wb97x-?3c)$",
+        "note": "This method sets its own basis set."
+      }
     },
     {
       "name": "properties",
