@@ -79,6 +79,29 @@
       "accept": "",
       "task": "",
       "group": "Molecule",
+      "input_modes": "parameters",
+      "hidden_when": {
+        "field": "molecule_file",
+        "pattern": "\\S",
+        "note": "Read from the molecule file."
+      }
+    },
+    {
+      "name": "molecule_file",
+      "label": "Molecule file",
+      "kind": "file",
+      "default": "",
+      "required": false,
+      "help": "XYZ, Mol2 or SDF with one molecule's 3D coordinates in Å, hydrogens included. Replaces the geometry above. Set the charge and multiplicity below.",
+      "options": [],
+      "rows": null,
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "maxlength": 5000000,
+      "accept": ".xyz,.mol2,.sdf,.mol",
+      "task": "",
+      "group": "Molecule",
       "input_modes": "parameters"
     },
     {

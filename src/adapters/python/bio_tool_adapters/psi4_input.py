@@ -13,6 +13,8 @@ from decimal import Decimal, InvalidOperation
 from math import isfinite
 from typing import Any, Mapping
 
+import bio_tools
+
 from . import ToolInputError, tool_fields
 from .field_processing import applies, boolean, choice, integer, text
 
@@ -190,10 +192,31 @@ def _extra_options(payload: Mapping[str, Any]) -> list[tuple[str, str, str]]:
     return options
 
 
-def _validated(payload: Mapping[str, Any]) -> dict[str, Any]:
+def _coordinates(payload: Mapping[str, Any]) -> str:
+    """Geometry rows: the molecule file's atoms where one is given, else the typed geometry."""
+
+    # Not stripped: molfile header lines are positional, and the first may be blank.
+    upload = str(payload.get("molecule_file") or "")
+    if upload.strip():
+        maximum = FIELDS["molecule_file"].maxlength
+        if len(upload) > maximum:
+            raise ToolInputError(f"The molecule file is too long (maximum {maximum} characters).")
+        try:
+            atoms = bio_tools.molecule_atoms(upload)
+        except ValueError as exc:
+            raise ToolInputError(str(exc)) from exc
+        return "\n".join(
+            f"{element:<2} {x:15.8f} {y:15.8f} {z:15.8f}" for element, (x, y, z) in atoms
+        )
+
     coordinates = text(payload, "coordinates", max_length=FIELDS["coordinates"].maxlength)
     if "}" in coordinates or '"""' in coordinates:
         raise ToolInputError("The molecular geometry cannot contain } or \"\"\".")
+    return coordinates
+
+
+def _validated(payload: Mapping[str, Any]) -> dict[str, Any]:
+    coordinates = _coordinates(payload)
     name = text(payload, "molecule_name", required=False, max_length=60)
     if name and not re.fullmatch(IDENT, name):
         raise ToolInputError("The molecule name must be a Psi4 identifier.")
@@ -599,6 +622,8 @@ def to_boxes(document: str, values: Mapping[str, Any] | None = None) -> dict[str
         boxes.setdefault(name, "" if name == "basis" else FIELDS[name].default)
     boxes.setdefault("frequency_derivative", FIELDS["frequency_derivative"].default)
     boxes.setdefault("properties", "")
+    # The geometry read back replaces any molecule file picked earlier.
+    boxes["molecule_file"] = ""
     settings = _validated({**(values or {}), **boxes})
     if save_molden and export.strip() != MOLDEN_EXPORT.format(method=settings["method"]).strip():
         raise ToolInputError(NOT_A_FORM)

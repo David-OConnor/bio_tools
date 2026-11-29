@@ -145,6 +145,7 @@ dependencies = [
  "bio_files",
  "bio_tools",
  "dynamics",
+ "na_seq",
  "pyo3",
  "serde_json",
 ]

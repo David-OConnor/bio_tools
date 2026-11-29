@@ -1,5 +1,6 @@
 mod gromacs;
 mod metadata;
+mod molecule_file;
 mod run;
 
 use std::{collections::HashMap, env, path::PathBuf, time::Duration};
@@ -657,6 +658,7 @@ fn bio_tools(m: &Bound<'_, PyModule>) -> PyResult<()> {
     metadata::register(m)?;
     m.add_function(wrap_pyfunction!(pubchem_load_sdf, m)?)?;
     m.add_function(wrap_pyfunction!(gromacs::gromacs_prepare_ligands, m)?)?;
+    m.add_function(wrap_pyfunction!(molecule_file::molecule_atoms, m)?)?;
     m.add_function(wrap_pyfunction!(adapter_package_path, m)?)?;
     m.add_function(wrap_pyfunction!(model_cache_environment, m)?)?;
     m.add_function(wrap_pyfunction!(chai1_example_msas, m)?)?;
