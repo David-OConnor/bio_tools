@@ -34,6 +34,7 @@ SPEC = catalog_spec("psi4", fields=list(FIELDS.values()))
 _RUNNER = '''\
 import atexit
 import csv
+import functools
 import json
 import math
 import runpy
@@ -60,6 +61,49 @@ def _recorded_vibanal_wfn(*args, **kwargs):
 
 
 driver.vibanal_wfn = _recorded_vibanal_wfn
+
+_BOND_ORDER_FILES = {
+    "MAYER INDICES": "mayer-bond-orders",
+    "WIBERG LOWDIN INDICES": "wiberg-lowdin-bond-orders",
+}
+_bond_orders = {}
+
+
+def _record_bond_orders(wfn, requested):
+    for name in requested:
+        if wfn.has_variable(name):
+            matrix = wfn.variable(name).to_array(dense=True)
+            _bond_orders[name] = (matrix, wfn.molecule().clone())
+
+
+_properties = psi4.properties
+_oeprop = psi4.oeprop
+
+
+@functools.wraps(_properties)
+def _recorded_properties(*args, **kwargs):
+    names = (*args[1:], *(kwargs.get("properties") or ()))
+    requested = {str(name).upper().replace("_", " ") for name in names} & _BOND_ORDER_FILES.keys()
+    if not requested or kwargs.get("return_plan"):
+        return _properties(*args, **kwargs)
+
+    return_wfn = kwargs.pop("return_wfn", False)
+    energy, wfn = _properties(*args, return_wfn=True, **kwargs)
+    _record_bond_orders(wfn, requested)
+    return (energy, wfn) if return_wfn else energy
+
+
+@functools.wraps(_oeprop)
+def _recorded_oeprop(wfn, *args, **kwargs):
+    result = _oeprop(wfn, *args, **kwargs)
+    requested = {str(name).upper().replace("_", " ") for name in args} & _BOND_ORDER_FILES.keys()
+    _record_bond_orders(wfn, requested)
+    return result
+
+
+psi4.properties = psi4.prop = _recorded_properties
+driver.properties = driver.prop = _recorded_properties
+psi4.oeprop = _recorded_oeprop
 
 
 def _finite(value):
@@ -107,6 +151,12 @@ def _summarize():
                 if (values := _array(matrix)) is not None
             },
         }
+        for name, (matrix, molecule) in _bond_orders.items():
+            stem = _BOND_ORDER_FILES[name]
+            numpy.savetxt(summary / (stem + ".csv"), matrix, delimiter=",", fmt="%.9g")
+            molecule.save_xyz_file(str(summary / (stem + ".xyz")), False)
+            if matrix.size <= 1000:
+                result["array_variables"][name] = numpy.where(numpy.isfinite(matrix), matrix, None).tolist()
         if analyses:
             result["vibrational_modes"] = modes = _modes(analyses[-1])
             with open(summary / "frequencies.csv", "w", newline="", encoding="utf-8") as handle:
