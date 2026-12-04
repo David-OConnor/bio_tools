@@ -1103,10 +1103,16 @@
       "label": "Recompute Hessian every N steps",
       "kind": "number",
       "default": "",
+      "required": false,
       "help": "0 computes just the initial Hessian. Blank uses 0 for a transition state or IRC and the Psi4 default otherwise.",
+      "options": [],
+      "rows": null,
       "minimum": 0,
       "maximum": 10000,
       "step": 1,
+      "maxlength": null,
+      "accept": "",
+      "task": "",
       "group": "Optimization and frequencies",
       "input_modes": "parameters",
       "hidden_when": {
@@ -1119,11 +1125,25 @@
       "label": "IRC direction",
       "kind": "select",
       "default": "forward",
+      "required": false,
       "help": "Psi4 follows one direction per run. Start both directions from the same transition-state geometry.",
       "options": [
-        { "value": "forward", "label": "Forward" },
-        { "value": "backward", "label": "Backward" }
+        {
+          "value": "forward",
+          "label": "Forward"
+        },
+        {
+          "value": "backward",
+          "label": "Backward"
+        }
       ],
+      "rows": null,
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "maxlength": null,
+      "accept": "",
+      "task": "",
       "group": "Optimization and frequencies",
       "input_modes": "parameters",
       "hidden_when": {
@@ -1136,10 +1156,16 @@
       "label": "Maximum IRC points",
       "kind": "number",
       "default": "",
+      "required": false,
       "help": "Maximum converged points along the path. Blank for Psi4's default.",
+      "options": [],
+      "rows": null,
       "minimum": 1,
       "maximum": 10000,
       "step": 1,
+      "maxlength": null,
+      "accept": "",
+      "task": "",
       "group": "Optimization and frequencies",
       "input_modes": "parameters",
       "hidden_when": {
