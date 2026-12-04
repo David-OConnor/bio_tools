@@ -47,6 +47,8 @@ DRIVERS = {
     "frequency": ("frequency",),
     "hessian": ("hessian",),
     "optimize_frequency": ("optimize", "frequency"),
+    "transition_state": ("optimize", "frequency"),
+    "irc": ("optimize",),
 }
 # Psi4's aliases for its driver functions.
 DRIVER_ALIASES = {
@@ -71,6 +73,12 @@ OPTION_FIELDS = {
     ("scf", "d_convergence"): "d_convergence",
     ("", "geom_maxiter"): "geom_maxiter",
     ("optking", "geom_maxiter"): "geom_maxiter",
+    ("", "full_hess_every"): "full_hess_every",
+    ("optking", "full_hess_every"): "full_hess_every",
+    ("", "irc_direction"): "irc_direction",
+    ("optking", "irc_direction"): "irc_direction",
+    ("", "irc_points"): "irc_points",
+    ("optking", "irc_points"): "irc_points",
 }
 # Where each field's option is written.
 FIELD_OPTIONS = {
@@ -83,8 +91,18 @@ FIELD_OPTIONS = {
     "e_convergence": ("scf", "e_convergence"),
     "d_convergence": ("scf", "d_convergence"),
     "geom_maxiter": ("", "geom_maxiter"),
+    "full_hess_every": ("optking", "full_hess_every"),
+    "irc_direction": ("optking", "irc_direction"),
+    "irc_points": ("optking", "irc_points"),
 }
 UNSET = {"", "auto", "default"}
+# Properties other calculations compute after the SCF, through SCF_PROPERTIES. Psi4's
+# OEProp.valid_methods; properties() also runs response properties.
+SCF_PROPERTIES = {
+    "dipole", "quadrupole", "mulliken_charges", "lowdin_charges", "lowdin_spins",
+    "wiberg_lowdin_indices", "mayer_indices", "mbis_charges", "mbis_volume_ratios",
+    "mo_extents", "grid_field", "grid_esp", "esp_at_nuclei", "no_occupations",
+}
 
 IDENT = r"[A-Za-z_][A-Za-z_0-9]*"
 NUMBER = r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?"
@@ -251,10 +269,17 @@ def _validated(payload: Mapping[str, Any]) -> dict[str, Any]:
     }
     for name in ("reference", "scf_type", "scf_guess", "freeze_core", "frequency_derivative"):
         settings[name] = _choice(payload, name)
+    for name in ("full_hess_every", "irc_points"):
+        settings[name] = _optional_integer(payload, name) if applies(FIELDS[name], settings) else None
+    settings["irc_direction"] = _choice(payload, "irc_direction") if settings["calculation"] == "irc" else None
     if (settings["charge"] is None) != (settings["multiplicity"] is None):
         raise ToolInputError("Give both the charge and the multiplicity, or neither.")
     if settings["properties"] and settings["calculation"] != "properties":
-        raise ToolInputError("Properties are computed by the Properties calculation.")
+        if response := [item for item in settings["properties"] if item not in SCF_PROPERTIES]:
+            raise ToolInputError(f"{response[0]} needs the Properties calculation.")
+        if any(option == "scf_properties" for _, option, _ in settings["extra_options"]):
+            raise ToolInputError("Set scf_properties in the Properties field, not in additional options.")
+
     return settings
 
 
@@ -270,10 +295,29 @@ def _options(settings: Mapping[str, Any]) -> list[tuple[str, str, Any]]:
         if value is None or value in UNSET:
             continue
         options.append((module, option, value))
+
+    calculation = settings["calculation"]
+    if calculation in ("transition_state", "irc"):
+        opt_type = "ts" if calculation == "transition_state" else "irc"
+        options.append(("optking", "opt_type", opt_type))
+        extra_names = {name for module, name, _ in settings["extra_options"] if module in ("", "optking")}
+        if settings["full_hess_every"] is None and "full_hess_every" not in extra_names:
+            options.append(("optking", "full_hess_every", 0))
+        if calculation == "irc" and "write_trajectory" not in extra_names:
+            options.append(("optking", "write_trajectory", True))
+
+    if settings["properties"] and settings["calculation"] != "properties":
+        options.append(("", "scf_properties", settings["properties"]))
+
     return options + settings["extra_options"]
 
 
 def _psithon_value(value: Any) -> str:
+    if isinstance(value, list):
+        return f"[{', '.join(value)}]"
+    if isinstance(value, bool):
+        return str(value).lower()
+
     return format(value, "g") if isinstance(value, float) else str(value)
 
 
@@ -385,6 +429,16 @@ def _memory_mib(value: str | int | float) -> str:
 
 def _store_option(boxes: dict[str, Any], extras: list[str], module: str, option: str, value: str):
     module, option = module.lower(), option.lower()
+    line = f"{module}__{option} {value}" if module else f"{option} {value}"
+    if option == "opt_type" and module in ("", "optking"):
+        boxes["opt_type"] = (value.lower(), line)
+        return
+    if option == "scf_properties" and module in ("", "scf"):
+        # Psithon [a, b] or PsiAPI ['a', 'b'].
+        names = re.split(r"[\s,'\"]+", value.strip().removeprefix("[").removesuffix("]"))
+        boxes["scf_properties"] = (", ".join(name for name in names if name), line)
+        return
+
     field = OPTION_FIELDS.get((module, option))
     if field is not None:
         candidate = value.lower() if FIELDS[field].kind == "select" else value
@@ -392,14 +446,24 @@ def _store_option(boxes: dict[str, Any], extras: list[str], module: str, option:
         if FIELDS[field].kind != "select" or candidate in allowed:
             boxes[field] = candidate
             return
-    extras.append(f"{module}__{option} {value}" if module else f"{option} {value}")
+
+    extras.append(line)
 
 
-def _store_calls(boxes: dict[str, Any], calls: list[tuple[str, str, dict[str, Any]]]):
+def _store_calls(
+    boxes: dict[str, Any], extras: list[str], calls: list[tuple[str, str, dict[str, Any]]],
+):
     drivers = tuple(driver for driver, _, _ in calls)
     calculation = next((name for name, steps in DRIVERS.items() if steps == drivers), None)
     if calculation is None or len({method for _, method, _ in calls}) != 1:
         raise ToolInputError(NOT_A_FORM)
+    opt_type, option = boxes.pop("opt_type", ("", ""))
+    if opt_type == "ts" and calculation == "optimize_frequency":
+        calculation = "transition_state"
+    elif opt_type == "irc" and calculation == "optimize":
+        calculation = "irc"
+    elif option:
+        extras.append(option)
     boxes["calculation"] = calculation
     boxes["method"] = calls[0][1]
     # The form writes a bracketed basis into the method string; read it back into its own box.
@@ -411,6 +475,13 @@ def _store_calls(boxes: dict[str, Any], calls: list[tuple[str, str, dict[str, An
             boxes["frequency_derivative"] = str(arguments["dertype"])
         if "properties" in arguments:
             boxes["properties"] = ", ".join(arguments["properties"])
+
+    # properties() ignores SCF_PROPERTIES; other calculations show it as their properties.
+    names, line = boxes.pop("scf_properties", ("", ""))
+    if calculation == "properties" and line:
+        extras.append(line)
+    elif names:
+        boxes["properties"] = names
 
 
 def _store_geometry(boxes: dict[str, Any], lines: list[str]):
@@ -506,7 +577,7 @@ def _read_psithon(document: str) -> dict[str, Any]:
             raise ToolInputError(NOT_A_FORM)
     if "coordinates" not in boxes or not calls:
         raise ToolInputError(NOT_A_FORM)
-    _store_calls(boxes, calls)
+    _store_calls(boxes, extras, calls)
     boxes["extra_options"] = "\n".join(extras)
     return boxes
 
@@ -594,7 +665,7 @@ def _read_psiapi(document: str) -> dict[str, Any]:
             raise ToolInputError(NOT_A_FORM)
     if "coordinates" not in boxes or not calls:
         raise ToolInputError(NOT_A_FORM)
-    _store_calls(boxes, calls)
+    _store_calls(boxes, extras, calls)
     boxes["extra_options"] = "\n".join(extras)
     return boxes
 

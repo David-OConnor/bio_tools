@@ -69,40 +69,72 @@ _BOND_ORDER_FILES = {
 _bond_orders = {}
 
 
-def _record_bond_orders(wfn, requested):
-    for name in requested:
+def _record_bond_orders(wfn):
+    for name in _BOND_ORDER_FILES:
         if wfn.has_variable(name):
             matrix = wfn.variable(name).to_array(dense=True)
             _bond_orders[name] = (matrix, wfn.molecule().clone())
 
 
-_properties = psi4.properties
+# Bond orders come from the wavefunction each top-level driver call returns. properties() keeps
+# them off the global variables; finite differences keep the reference geometry's.
+_driver_depth = 0
+
+
+def _recording(function):
+    @functools.wraps(function)
+    def recorded(*args, **kwargs):
+        global _driver_depth
+        if _driver_depth or kwargs.get("return_plan"):
+            return function(*args, **kwargs)
+
+        return_wfn = kwargs.pop("return_wfn", False)
+        _driver_depth += 1
+        try:
+            result = function(*args, return_wfn=True, **kwargs)
+        finally:
+            _driver_depth -= 1
+
+        if not isinstance(result, tuple):
+            return result
+
+        _record_bond_orders(result[1])
+        if return_wfn:
+            return result
+
+        # optimize() may also return its history.
+        rest = (result[0], *result[2:])
+
+        return rest if len(rest) > 1 else rest[0]
+
+    return recorded
+
+
+_DRIVER_ALIASES = {
+    "energy": (),
+    "gradient": (),
+    "properties": ("prop",),
+    "optimize": ("opt",),
+    "hessian": (),
+    "frequency": ("freq", "frequencies"),
+}
+for _name, _aliases in _DRIVER_ALIASES.items():
+    _recorded = _recording(getattr(driver, _name))
+    for _alias in (_name, *_aliases):
+        for _module in (psi4, psi4.driver, driver):
+            setattr(_module, _alias, _recorded)
+
 _oeprop = psi4.oeprop
-
-
-@functools.wraps(_properties)
-def _recorded_properties(*args, **kwargs):
-    names = (*args[1:], *(kwargs.get("properties") or ()))
-    requested = {str(name).upper().replace("_", " ") for name in names} & _BOND_ORDER_FILES.keys()
-    if not requested or kwargs.get("return_plan"):
-        return _properties(*args, **kwargs)
-
-    return_wfn = kwargs.pop("return_wfn", False)
-    energy, wfn = _properties(*args, return_wfn=True, **kwargs)
-    _record_bond_orders(wfn, requested)
-    return (energy, wfn) if return_wfn else energy
 
 
 @functools.wraps(_oeprop)
 def _recorded_oeprop(wfn, *args, **kwargs):
     result = _oeprop(wfn, *args, **kwargs)
-    requested = {str(name).upper().replace("_", " ") for name in args} & _BOND_ORDER_FILES.keys()
-    _record_bond_orders(wfn, requested)
+    _record_bond_orders(wfn)
+
     return result
 
 
-psi4.properties = psi4.prop = _recorded_properties
-driver.properties = driver.prop = _recorded_properties
 psi4.oeprop = _recorded_oeprop
 
 

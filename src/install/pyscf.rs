@@ -65,19 +65,39 @@ fn requirements(installer: &Installer) -> Result<&'static [&'static str], Instal
                 && version_at_least(capability.trim(), "7.5")
                 && installer.config.torch_backend == TorchBackendPreference::Auto =>
         {
-            &["gpu4pyscf-cuda13x", "cupy-cuda13x[ctk]", "cutensor-cu13"]
+            &[
+                "gpu4pyscf-cuda13x",
+                "cupy-cuda13x[ctk]",
+                "cutensor-cu13",
+                "basis-set-exchange",
+                "pyscf-dispersion",
+            ]
         }
         Some((driver, capability))
             if version_at_least(driver, "525.60.13")
                 && version_at_least(capability.trim(), "7.0") =>
         {
-            &["gpu4pyscf-cuda12x", "cupy-cuda12x[ctk]", "cutensor-cu12"]
+            &[
+                "gpu4pyscf-cuda12x",
+                "cupy-cuda12x[ctk]",
+                "cutensor-cu12",
+                "basis-set-exchange",
+                "pyscf-dispersion",
+            ]
         }
         _ if installer.config.torch_backend == TorchBackendPreference::Cuda126 => {
             return Err(InstallError::InvalidConfiguration(
                 "GPU4PySCF requires x64 Linux, NVIDIA compute capability 7.0+, and a CUDA 12 driver.".into(),
             ));
         }
-        _ => &["pyscf>=2.15", "geometric"],
+        // The 3c composites need basis-set-exchange for the vDZP basis and auxiliary bases, and
+        // pyscf-dispersion for their D3, D4, and gCP corrections. It has Linux wheels only.
+        _ if cfg!(target_os = "linux") => &[
+            "pyscf>=2.15",
+            "geometric",
+            "basis-set-exchange",
+            "pyscf-dispersion",
+        ],
+        _ => &["pyscf>=2.15", "geometric", "basis-set-exchange"],
     })
 }

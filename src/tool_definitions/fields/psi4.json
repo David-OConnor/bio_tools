@@ -193,6 +193,14 @@
         {
           "value": "optimize_frequency",
           "label": "Optimize, then frequencies"
+        },
+        {
+          "value": "transition_state",
+          "label": "Transition state search, then frequencies"
+        },
+        {
+          "value": "irc",
+          "label": "Intrinsic reaction coordinate (IRC)"
         }
       ],
       "rows": null,
@@ -752,7 +760,7 @@
       "kind": "text",
       "default": "",
       "required": false,
-      "help": "For Properties: comma-separated names such as dipole, quadrupole, mulliken_charges, lowdin_charges, wiberg_lowdin_indices or mbis_charges.",
+      "help": "Comma-separated names such as dipole, quadrupole, mulliken_charges, lowdin_charges, mayer_indices, wiberg_lowdin_indices or mbis_charges. Other calculations compute these after the SCF (scf_properties); response properties need Properties.",
       "options": [],
       "rows": null,
       "minimum": null,
@@ -1089,6 +1097,55 @@
       "task": "",
       "group": "Optimization and frequencies",
       "input_modes": "parameters"
+    },
+    {
+      "name": "full_hess_every",
+      "label": "Recompute Hessian every N steps",
+      "kind": "number",
+      "default": "",
+      "help": "0 computes just the initial Hessian. Blank uses 0 for a transition state or IRC and the Psi4 default otherwise.",
+      "minimum": 0,
+      "maximum": 10000,
+      "step": 1,
+      "group": "Optimization and frequencies",
+      "input_modes": "parameters",
+      "hidden_when": {
+        "field": "calculation",
+        "pattern": "^(|energy|gradient|properties|frequency|hessian)$"
+      }
+    },
+    {
+      "name": "irc_direction",
+      "label": "IRC direction",
+      "kind": "select",
+      "default": "forward",
+      "help": "Psi4 follows one direction per run. Start both directions from the same transition-state geometry.",
+      "options": [
+        { "value": "forward", "label": "Forward" },
+        { "value": "backward", "label": "Backward" }
+      ],
+      "group": "Optimization and frequencies",
+      "input_modes": "parameters",
+      "hidden_when": {
+        "field": "calculation",
+        "pattern": "^(|energy|gradient|properties|optimize|frequency|hessian|optimize_frequency|transition_state)$"
+      }
+    },
+    {
+      "name": "irc_points",
+      "label": "Maximum IRC points",
+      "kind": "number",
+      "default": "",
+      "help": "Maximum converged points along the path. Blank for Psi4's default.",
+      "minimum": 1,
+      "maximum": 10000,
+      "step": 1,
+      "group": "Optimization and frequencies",
+      "input_modes": "parameters",
+      "hidden_when": {
+        "field": "calculation",
+        "pattern": "^(|energy|gradient|properties|optimize|frequency|hessian|optimize_frequency|transition_state)$"
+      }
     },
     {
       "name": "frequency_derivative",

@@ -158,7 +158,7 @@
       "kind": "select",
       "default": "RHF",
       "required": true,
-      "help": "Use an unrestricted method for an open shell.",
+      "help": "Use an unrestricted method for an open shell. Composites are restricted for closed shells and unrestricted otherwise. Composites need pyscf-dispersion, which has Linux builds only.",
       "options": [
         {
           "value": "RHF",
@@ -175,6 +175,24 @@
         {
           "value": "UKS",
           "label": "Unrestricted Kohn–Sham DFT"
+        },
+        {
+          "value": "r2scan-3c",
+          "label": "r2SCAN-3c",
+          "group": "Composite (built-in basis)",
+          "help": "Meta-GGA composite. A robust, fast default for geometries and energies."
+        },
+        {
+          "value": "b97-3c",
+          "label": "B97-3c",
+          "group": "Composite (built-in basis)",
+          "help": "Low-cost GGA composite for geometries and noncovalent interactions."
+        },
+        {
+          "value": "wb97x-3c",
+          "label": "ωB97X-3c",
+          "group": "Composite (built-in basis)",
+          "help": "Range-separated hybrid composite with the vDZP basis."
         }
       ],
       "rows": null,
@@ -372,7 +390,12 @@
       "accept": "",
       "task": "",
       "group": "Calculation",
-      "input_modes": "parameters"
+      "input_modes": "parameters",
+      "hidden_when": {
+        "field": "method",
+        "pattern": "-3c$",
+        "note": "The composite method sets its own basis."
+      }
     },
     {
       "name": "xc",
@@ -520,7 +543,7 @@
       "input_modes": "parameters",
       "hidden_when": {
         "field": "method",
-        "pattern": "^[RU]HF$"
+        "pattern": "^[RU]HF$|-3c$"
       }
     },
     {

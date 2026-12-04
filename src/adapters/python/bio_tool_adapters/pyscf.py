@@ -13,6 +13,14 @@ from .field_processing import boolean, choice, document_input, integer, text
 FIELDS = {field.name: field for field in tool_fields("pyscf")}
 SPEC = catalog_spec("pyscf", fields=list(FIELDS.values()))
 
+# PySCF's composite 3c methods (`dft3c`), and the basis each sets. Building the molecule in that
+# basis satisfies dft3c's check that it isn't replacing a chosen one.
+COMPOSITE_BASES = {
+    "r2scan-3c": "def2mtzvpp",
+    "b97-3c": "def2mtzvp",
+    "wb97x-3c": "Grimme vDZP",
+}
+
 
 def from_boxes(payload: dict) -> str:
     values = {name: field.default for name, field in FIELDS.items()}
@@ -31,11 +39,15 @@ def from_boxes(payload: dict) -> str:
         )
 
     geometry = text(values, "coordinates", max_length=FIELDS["coordinates"].maxlength)
-    basis = text(values, "basis", max_length=FIELDS["basis"].maxlength)
     method, calculation, device = map(selected, ("method", "calculation", "device"))
+    composite = method in COMPOSITE_BASES
+    if composite:
+        basis = COMPOSITE_BASES[method]
+    else:
+        basis = text(values, "basis", max_length=FIELDS["basis"].maxlength)
     save_molden = boolean(values, "save_molden")
     spin = count("spin")
-    if spin and method.startswith("R"):
+    if spin and method in ("RHF", "RKS"):
         raise ToolInputError("Select UHF or UKS for nonzero spin.")
 
     lines = [
@@ -71,13 +83,21 @@ def from_boxes(payload: dict) -> str:
         ")",
         "",
     ]
-    module = "dft" if method.endswith("KS") else "scf"
-    lines.append(f"mf = {module}.{method}(mol)")
-    if module == "dft":
-        xc = text(values, "xc", max_length=FIELDS["xc"].maxlength)
-        lines.append(f"mf.xc = {xc!r}")
+    if composite:
+        # Restricted for a closed shell, else unrestricted.
+        lines.append("mf = dft.KS(mol)")
+    else:
+        module = "dft" if method.endswith("KS") else "scf"
+        lines.append(f"mf = {module}.{method}(mol)")
+        if module == "dft":
+            xc = text(values, "xc", max_length=FIELDS["xc"].maxlength)
+            lines.append(f"mf.xc = {xc!r}")
     if boolean(values, "density_fit"):
         lines.append("mf = mf.density_fit()")
+    if composite:
+        # After density fitting, so the method sets its own auxiliary basis. It rebuilds the molecule.
+        lines += [f"mf = mf.dft3c({method!r})", "mol = mf.mol"]
+
     if device == "auto":
         lines += [
             "backend = 'cpu'",
@@ -154,6 +174,8 @@ def to_boxes(document: str, values: dict) -> dict[str, str]:
                     fields["threads"] = str(ast.literal_eval(node.args[0]))
                 elif name in {"scf.RHF", "scf.UHF", "dft.RKS", "dft.UKS"}:
                     fields["method"] = name.split(".")[1]
+                elif name.endswith(".dft3c"):
+                    fields["method"] = str(ast.literal_eval(node.args[0]))
             elif isinstance(node, ast.Assign) and ast.unparse(node.targets[0]) == "mf.xc":
                 fields["xc"] = str(ast.literal_eval(node.value))
 
