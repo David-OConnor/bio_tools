@@ -257,6 +257,7 @@ def _validated(payload: Mapping[str, Any]) -> dict[str, Any]:
         "calculation": _choice(payload, "calculation"),
         "method": method,
         "basis": basis,
+        "solvation_model": _choice(payload, "solvation_model"),
         "properties": properties,
         "save_molden": boolean(payload, "save_molden"),
         "extra_options": _extra_options(payload),
@@ -269,6 +270,14 @@ def _validated(payload: Mapping[str, Any]) -> dict[str, Any]:
     }
     for name in ("reference", "scf_type", "scf_guess", "freeze_core", "frequency_derivative"):
         settings[name] = _choice(payload, name)
+    if settings["solvation_model"] != "none":
+        settings["solvent"] = _choice(payload, "solvent")
+        if any(
+            (option in {"pcm", "ddx"} and module in {"", "scf"})
+            or (module == "pcm" and option in {"input", "pcmsolver_parsed_fname"})
+            for module, option, _ in settings["extra_options"]
+        ):
+            raise ToolInputError("Remove PCM and ddX settings from Additional options to use Solvation.")
     for name in ("full_hess_every", "irc_points"):
         settings[name] = _optional_integer(payload, name) if applies(FIELDS[name], settings) else None
     settings["irc_direction"] = _choice(payload, "irc_direction") if settings["calculation"] == "irc" else None
@@ -295,6 +304,9 @@ def _options(settings: Mapping[str, Any]) -> list[tuple[str, str, Any]]:
         if value is None or value in UNSET:
             continue
         options.append((module, option, value))
+
+    if settings["solvation_model"] != "none":
+        options.append(("", "pcm", True))
 
     calculation = settings["calculation"]
     if calculation in ("transition_state", "irc"):
@@ -369,6 +381,17 @@ def _geometry_lines(settings: Mapping[str, Any]) -> list[str]:
     return lines + settings["coordinates"].splitlines()
 
 
+def _pcm_input(model: str, solvent: str) -> str:
+    return f"""Medium {{
+  SolverType = {model.upper()}
+  Solvent = {solvent}
+}}
+Cavity {{
+  Type = GePol
+  Mode = Implicit
+}}"""
+
+
 def _psithon(settings: Mapping[str, Any]) -> str:
     name = f" {settings['molecule_name']}" if settings["molecule_name"] else ""
     lines = [f"molecule{name} {{"]
@@ -380,6 +403,10 @@ def _psithon(settings: Mapping[str, Any]) -> str:
         blocks.setdefault(module, []).append(f"  {option} {_psithon_value(value)}")
     for module, entries in blocks.items():
         lines += [f"set {module} {{" if module else "set {", *entries, "}", ""]
+
+    if settings["solvation_model"] != "none":
+        pcm = _pcm_input(settings["solvation_model"], settings["solvent"])
+        lines += ["pcm = {", *(f"  {line}" for line in pcm.splitlines()), "}", ""]
 
     lines.extend(_write_calls(settings, ""))
     return "\n".join(lines) + "\n"
@@ -403,6 +430,10 @@ def _psiapi(settings: Mapping[str, Any]) -> str:
             key = f"{module}__{option}" if module else option
             lines.append(f"    {key!r}: {_python_value(value)!r},")
         lines += ["})", ""]
+
+    if settings["solvation_model"] != "none":
+        pcm = _pcm_input(settings["solvation_model"], settings["solvent"])
+        lines += [f'psi4.pcm_helper("""\n{pcm}\n""")', ""]
 
     lines.extend(_write_calls(settings, "psi4."))
     return "\n".join(lines) + "\n"
@@ -493,6 +524,40 @@ def _store_geometry(boxes: dict[str, Any], lines: list[str]):
     boxes["coordinates"] = "\n".join(lines)
 
 
+def _store_pcm(boxes: dict[str, Any], source: str):
+    normalized = " ".join(source.lower().split())
+    match = re.search(r"solvertype = (\w+) solvent = ([\w-]+)", normalized)
+    if match is None or "solvation_model" in boxes:
+        raise ToolInputError(NOT_A_FORM)
+
+    model, solvent = match.groups()
+    expected = " ".join(_pcm_input(model, solvent).lower().split())
+    if model == "none" or normalized != expected:
+        raise ToolInputError(NOT_A_FORM)
+
+    boxes["solvation_model"], boxes["solvent"] = model, solvent
+
+
+def _finish_read(
+    boxes: dict[str, Any], extras: list[str], calls: list[tuple[str, str, dict[str, Any]]],
+) -> dict[str, Any]:
+    if "coordinates" not in boxes or not calls:
+        raise ToolInputError(NOT_A_FORM)
+
+    _store_calls(boxes, extras, calls)
+    if "solvation_model" in boxes:
+        enabled = [
+            i for i, option in enumerate(extras)
+            if re.fullmatch(r"(?:scf__)?pcm\s+true", option, re.IGNORECASE)
+        ]
+        if len(enabled) != 1:
+            raise ToolInputError(NOT_A_FORM)
+        extras.pop(enabled[0])
+
+    boxes["extra_options"] = "\n".join(extras)
+    return boxes
+
+
 def _driver_arguments(arguments: str, molecule: str) -> dict[str, Any]:
     """Keyword arguments of a Psithon driver call, as Python values."""
 
@@ -533,9 +598,14 @@ def _read_psithon(document: str) -> dict[str, Any]:
     )
 
     def block():
+        depth = 1
         for _, content in lines:
-            if content == "}":
-                return
+            if content.endswith("{"):
+                depth += 1
+            elif content == "}":
+                depth -= 1
+                if depth == 0:
+                    return
             yield content
         raise ToolInputError(NOT_A_FORM)
 
@@ -557,6 +627,8 @@ def _read_psithon(document: str) -> dict[str, Any]:
                 raise ToolInputError(NOT_A_FORM)
             boxes["molecule_name"] = match[1] or ""
             _store_geometry(boxes, list(block()))
+        elif re.fullmatch(r"pcm\s*=\s*\{", line, re.IGNORECASE):
+            _store_pcm(boxes, "\n".join(block()))
         elif match := re.fullmatch(rf"set(?:\s+({IDENT}))?\s*\{{", line):
             for entry in block():
                 option = OPTION_LINE.fullmatch(entry)
@@ -575,11 +647,8 @@ def _read_psithon(document: str) -> dict[str, Any]:
             boxes["threads"] = match[1]
         else:
             raise ToolInputError(NOT_A_FORM)
-    if "coordinates" not in boxes or not calls:
-        raise ToolInputError(NOT_A_FORM)
-    _store_calls(boxes, extras, calls)
-    boxes["extra_options"] = "\n".join(extras)
-    return boxes
+
+    return _finish_read(boxes, extras, calls)
 
 
 def _psi4_call(node: ast.AST) -> tuple[str, ast.Call] | None:
@@ -649,6 +718,11 @@ def _read_psiapi(document: str) -> dict[str, Any]:
             if "name" in keywords:
                 boxes["molecule_name"] = ast.literal_eval(keywords["name"])
             _store_geometry(boxes, str(arguments[0]).splitlines())
+        elif (
+            name == "pcm_helper" and len(arguments) == 1
+            and isinstance(arguments[0], str) and not call.keywords
+        ):
+            _store_pcm(boxes, arguments[0])
         elif name == "set_options" and len(arguments) == 1 and isinstance(arguments[0], dict):
             for key, value in arguments[0].items():
                 module, _, option = str(key).rpartition("__")
@@ -663,11 +737,8 @@ def _read_psiapi(document: str) -> dict[str, Any]:
             boxes["threads"] = str(arguments[0])
         else:
             raise ToolInputError(NOT_A_FORM)
-    if "coordinates" not in boxes or not calls:
-        raise ToolInputError(NOT_A_FORM)
-    _store_calls(boxes, extras, calls)
-    boxes["extra_options"] = "\n".join(extras)
-    return boxes
+
+    return _finish_read(boxes, extras, calls)
 
 
 def to_boxes(document: str, values: Mapping[str, Any] | None = None) -> dict[str, Any]:
@@ -691,6 +762,8 @@ def to_boxes(document: str, values: Mapping[str, Any] | None = None) -> dict[str
     # Options the input leaves unset stay unset.
     for name in FIELD_OPTIONS:
         boxes.setdefault(name, "" if name == "basis" else FIELDS[name].default)
+    for name in ("solvation_model", "solvent"):
+        boxes.setdefault(name, FIELDS[name].default)
     boxes.setdefault("frequency_derivative", FIELDS["frequency_derivative"].default)
     boxes.setdefault("properties", "")
     # The geometry read back replaces any molecule file picked earlier.

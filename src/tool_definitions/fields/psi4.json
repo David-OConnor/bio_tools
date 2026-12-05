@@ -773,6 +773,82 @@
       "input_modes": "parameters"
     },
     {
+      "name": "solvation_model",
+      "label": "Model",
+      "kind": "select",
+      "default": "none",
+      "required": false,
+      "help": "Implicit solvent via PCMSolver. Analytic gradients and Hessians are unavailable with PCM.",
+      "options": [
+        {
+          "value": "none",
+          "label": "None"
+        },
+        {
+          "value": "iefpcm",
+          "label": "IEFPCM",
+          "help": "Integral-equation-formalism polarizable continuum model."
+        },
+        {
+          "value": "cpcm",
+          "label": "CPCM",
+          "help": "Conductor-like polarizable continuum model."
+        }
+      ],
+      "rows": null,
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "maxlength": null,
+      "accept": "",
+      "task": "",
+      "group": "Solvation",
+      "input_modes": "parameters"
+    },
+    {
+      "name": "solvent",
+      "label": "Solvent",
+      "kind": "select",
+      "default": "water",
+      "required": false,
+      "help": "Solvents built into PCMSolver.",
+      "options": [
+        {"value": "water", "label": "Water"},
+        {"value": "acetone", "label": "Acetone"},
+        {"value": "acetonitrile", "label": "Acetonitrile"},
+        {"value": "aniline", "label": "Aniline"},
+        {"value": "benzene", "label": "Benzene"},
+        {"value": "ccl4", "label": "Carbon tetrachloride"},
+        {"value": "chlorobenzene", "label": "Chlorobenzene"},
+        {"value": "chloroform", "label": "Chloroform"},
+        {"value": "cyclohexane", "label": "Cyclohexane"},
+        {"value": "c2h4cl2", "label": "1,2-Dichloroethane"},
+        {"value": "ch2cl2", "label": "Dichloromethane"},
+        {"value": "c4h8o2", "label": "1,4-Dioxane"},
+        {"value": "dmso", "label": "DMSO"},
+        {"value": "ethanol", "label": "Ethanol"},
+        {"value": "c7h16", "label": "Heptane"},
+        {"value": "methanol", "label": "Methanol"},
+        {"value": "nitromethane", "label": "Nitromethane"},
+        {"value": "c4h6o3", "label": "Propylene carbonate"},
+        {"value": "thf", "label": "THF"},
+        {"value": "toluene", "label": "Toluene"}
+      ],
+      "rows": null,
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "maxlength": null,
+      "accept": "",
+      "task": "",
+      "group": "Solvation",
+      "input_modes": "parameters",
+      "hidden_when": {
+        "field": "solvation_model",
+        "pattern": "^(none)?$"
+      }
+    },
+    {
       "name": "reference",
       "label": "Reference wavefunction",
       "kind": "select",
@@ -1295,6 +1371,10 @@
     {
       "label": "Calculation",
       "docs_url": "https://psicode.org/psi4manual/master/psithonfunc.html"
+    },
+    {
+      "label": "Solvation",
+      "docs_url": "https://psicode.org/psi4manual/master/pcmsolver.html"
     },
     {
       "label": "SCF and options",

@@ -48,7 +48,12 @@ DNA_BASES = frozenset("ACGTUNRYKMSWBDHV")
 # each distribution into its own subdirectory, and this tree is gitignored
 # because the contents are large third-party binaries and datasets.
 PROCESS_EXECUTABLES = process_executables_root()
-RUN_LOGS = PROCESS_EXECUTABLES / "run_logs"
+# A host may keep each run's logs with its own results instead.
+RUN_LOGS = (
+    Path(os.environ["BIO_TOOLS_RUN_LOG_DIR"])
+    if os.environ.get("BIO_TOOLS_RUN_LOG_DIR")
+    else PROCESS_EXECUTABLES / "run_logs"
+)
 _RUN_LOG_NAME: ContextVar[str | None] = ContextVar("tool_run_log_name", default=None)
 
 # How long any one tool invocation may take. This is a guard against a wedged
