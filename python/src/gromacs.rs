@@ -167,19 +167,25 @@ fn ligand_water(set: &FfParamSet, model: &str) -> Result<WaterModel, String> {
 fn name_topology_atoms(topology: &str, names: &[Vec<String>]) -> String {
     let mut result = String::with_capacity(topology.len());
     let mut in_atoms = false;
+    // Solute moleculetypes come first, in `names` order. Atom types are shared, so
+    // they don't identify atoms.
+    let mut molecule = None;
     for line in topology.lines() {
         if line.starts_with('[') {
             in_atoms = line == "[ atoms ]";
+            if line == "[ moleculetype ]" {
+                molecule = Some(molecule.map_or(0, |m| m + 1));
+            }
         }
-        if in_atoms {
+        if in_atoms && let Some(mol_names) = molecule.and_then(|m| names.get(m)) {
             let fields: Vec<_> = line.split_whitespace().collect();
             if let [index, kind, resid, resname, _, group, charge, mass] = fields.as_slice()
-                && let Some((molecule, atom)) = kind
-                    .strip_prefix("DYN_")
-                    .and_then(|kind| kind.split_once('_'))
-                && let (Ok(molecule), Ok(atom)) = (molecule.parse::<usize>(), atom.parse::<usize>())
+                && let Some(name) = index
+                    .parse::<usize>()
+                    .ok()
+                    .and_then(|i| i.checked_sub(1))
+                    .and_then(|i| mol_names.get(i))
             {
-                let name = &names[molecule][atom];
                 writeln!(
                     result,
                     "{index} {kind} {resid} {resname} {name} {group} {charge} {mass}"
