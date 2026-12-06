@@ -258,12 +258,12 @@ pub fn status_full(installer: &Installer, tool: Tool) -> ToolStatus {
     pass(detail, probe_device(installer, tool))
 }
 
-/// The line of a probe's output to show. xTB leads with a banner.
+/// The line of a probe's output to show. xTB and g-xTB lead with a banner.
 fn headline(tool: Tool, output: &str) -> &str {
     let version = output.lines().find(|line| line.contains("xtb version"));
 
     version
-        .filter(|_| tool == Tool::Xtb)
+        .filter(|_| matches!(tool, Tool::Xtb | Tool::Gxtb))
         .or(output.lines().next())
         .unwrap_or_default()
 }
@@ -398,7 +398,7 @@ fn probe_command(installer: &Installer, tool: Tool) -> Option<CommandSpec> {
     }
     let arguments: &[&str] = match tool {
         Tool::OpenFold3 => &["predict", "--help"],
-        Tool::OpenDde | Tool::Xtb | Tool::Gromacs | Tool::Gemmi => &["--version"],
+        Tool::OpenDde | Tool::Xtb | Tool::Gxtb | Tool::Gromacs | Tool::Gemmi => &["--version"],
         Tool::Boltz2
         | Tool::Chai1
         | Tool::Protenix

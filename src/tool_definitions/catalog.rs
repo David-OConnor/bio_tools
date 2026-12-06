@@ -12,10 +12,10 @@ use crate::{
     tool_definitions::{
         Tool, abmpnn, alphafold3, antibody_annotator, antifold, bindcraft, biophi, boltz_adme,
         boltz2, boltzgen, catpred, chai1, deepimmuno, deepsp, deepstabp, dlkcat, enzymemap, esmc,
-        esmfold2, gemmi, genie3, germinal, gromacs, highfold, igblast, igdesign, immunebuilder,
-        ligandmpnn, mber, netsolp, opendde, openfold3, orca, pdbbind, placer, proteinmpnn,
-        proteinmpnn_ddg, protenix, psi4, pyscf, rdkit, retrobiocat, rfantibody, rfdiffusion3, tap,
-        thermompnn, tlimmuno, xtb,
+        esmfold2, gemmi, genie3, germinal, gromacs, gxtb, highfold, igblast, igdesign,
+        immunebuilder, ligandmpnn, mber, netsolp, opendde, openfold3, orca, pdbbind, placer,
+        proteinmpnn, proteinmpnn_ddg, protenix, psi4, pyscf, rdkit, retrobiocat, rfantibody,
+        rfdiffusion3, tap, thermompnn, tlimmuno, xtb,
     },
 };
 
@@ -353,6 +353,7 @@ pub const ALL: &[&CatalogEntry] = &[
     &psi4::ENTRY,
     &pyscf::ENTRY,
     &xtb::ENTRY,
+    &gxtb::ENTRY,
     &gemmi::ENTRY,
     &igblast::ENTRY,
     &biophi::ENTRY,

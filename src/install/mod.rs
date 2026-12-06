@@ -26,6 +26,7 @@ mod chai1;
 mod common;
 mod conda_tools;
 mod gromacs;
+mod gxtb;
 mod igblast;
 mod model_cache;
 mod opendde;
@@ -460,6 +461,9 @@ impl Installer {
         if tool == Tool::Xtb {
             return xtb::executable(self);
         }
+        if tool == Tool::Gxtb {
+            return gxtb::executable(self);
+        }
         if tool == Tool::Gromacs {
             return gromacs::executable(self);
         }
@@ -552,6 +556,7 @@ impl Installer {
             Tool::LigandMpnn => protein_mpnn::install_ligand(self),
             Tool::IgBlast => igblast::install(self),
             Tool::Xtb => xtb::install(self),
+            Tool::Gxtb => gxtb::install(self),
             Tool::Psi4 => psi4::install(self),
             Tool::PyScf => pyscf::install(self),
             Tool::Gromacs => gromacs::install(self),

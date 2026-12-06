@@ -127,6 +127,7 @@ pub enum License {
     Lgpl21OrLater,
     Lgpl3Only,
     Lgpl3OrLater,
+    Gpl3Only,
     Mpl2,
     PublicDomain,
     /// A non-standard, tool-specific, or otherwise unlisted license: no
@@ -144,6 +145,7 @@ impl fmt::Display for License {
             Self::Lgpl21OrLater => "LGPL-2.1-or-later",
             Self::Lgpl3Only => "LGPL-3.0-only",
             Self::Lgpl3OrLater => "LGPL-3.0-or-later",
+            Self::Gpl3Only => "GPL-3.0-only",
             Self::Mpl2 => "MPL-2.0",
             Self::PublicDomain => "Public domain",
             Self::Other => "Other",
@@ -156,7 +158,7 @@ impl License {
         use License::*;
         match self {
             Mit | ApacheV2 | Bsd3Clause | PublicDomain => LicenseCategory::Permissive,
-            Lgpl21OrLater | Lgpl3Only | Lgpl3OrLater | Mpl2 => LicenseCategory::Copyleft,
+            Lgpl21OrLater | Lgpl3Only | Lgpl3OrLater | Gpl3Only | Mpl2 => LicenseCategory::Copyleft,
             Other => LicenseCategory::Proprietary,
         }
     }
@@ -173,6 +175,7 @@ impl License {
             Self::Lgpl3Only | Self::Lgpl3OrLater => {
                 Some("https://www.gnu.org/licenses/lgpl-3.0.html")
             }
+            Self::Gpl3Only => Some("https://www.gnu.org/licenses/gpl-3.0.html"),
             Self::Mpl2 => Some("https://www.mozilla.org/en-US/MPL/2.0/"),
             Self::PublicDomain => None,
             Self::Other => None,

@@ -170,6 +170,7 @@ python_enum!(
         Lgpl3OrLater = 7,
         Mpl2 = 8,
         Lgpl3Only = 9,
+        Gpl3Only = 10,
     }
 );
 

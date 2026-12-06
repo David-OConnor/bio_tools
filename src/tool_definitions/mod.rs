@@ -30,6 +30,7 @@ mod gemmi;
 mod genie3;
 mod germinal;
 mod gromacs;
+mod gxtb;
 mod highfold;
 mod igblast;
 mod igdesign;
@@ -97,6 +98,7 @@ pub enum Tool {
     Gromacs,
     BoltzAdme,
     Xtb,
+    Gxtb,
     Psi4,
     PyScf,
     Gemmi,
@@ -104,7 +106,7 @@ pub enum Tool {
 
 impl Tool {
     /// Every recipe in a stable, user-facing order.
-    pub const ALL: [Self; 41] = [
+    pub const ALL: [Self; 42] = [
         Self::RdKit,
         Self::AlphaFold3,
         Self::OpenFold3,
@@ -141,6 +143,7 @@ impl Tool {
         Self::Placer,
         Self::Gromacs,
         Self::Xtb,
+        Self::Gxtb,
         Self::Psi4,
         Self::PyScf,
         Self::Gemmi,
@@ -189,6 +192,7 @@ impl Tool {
             Self::Gromacs => "gromacs",
             Self::BoltzAdme => "boltz-adme",
             Self::Xtb => "xtb",
+            Self::Gxtb => "gxtb",
             Self::Psi4 => "psi4",
             Self::PyScf => "pyscf",
             Self::Gemmi => "gemmi",
@@ -253,6 +257,7 @@ impl Tool {
             Self::Gromacs => "GROMACS",
             Self::BoltzAdme => "Boltz ADME",
             Self::Xtb => "xTB",
+            Self::Gxtb => "g-xTB",
             Self::Psi4 => "Psi4",
             Self::PyScf => "PySCF",
             Self::Gemmi => "Gemmi",
@@ -292,6 +297,7 @@ impl Tool {
             Self::Placer => &["PLACER"],
             Self::Gromacs => &["gromacs"],
             Self::Xtb => &["xtb"],
+            Self::Gxtb => &["gxtb"],
             _ => &[],
         }
     }
@@ -342,6 +348,16 @@ impl Tool {
                 any(target_os = "linux", target_os = "macos"),
                 target_arch = "aarch64"
             ));
+        }
+        if matches!(self, Self::Gxtb) {
+            return cfg!(all(
+                any(
+                    target_os = "linux",
+                    target_os = "macos",
+                    target_os = "windows"
+                ),
+                target_arch = "x86_64"
+            )) || cfg!(all(target_os = "macos", target_arch = "aarch64"));
         }
         if matches!(self, Self::Psi4) {
             return cfg!(all(
@@ -447,6 +463,7 @@ impl FromStr for Tool {
             "gromacs" => Self::Gromacs,
             "boltzadme" => Self::BoltzAdme,
             "xtb" => Self::Xtb,
+            "gxtb" => Self::Gxtb,
             "psi4" => Self::Psi4,
             "pyscf" | "gpu4pyscf" => Self::PyScf,
             "gemmi" => Self::Gemmi,
