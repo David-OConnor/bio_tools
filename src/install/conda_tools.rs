@@ -480,6 +480,7 @@ fn install_genie3(installer: &mut Installer) -> Result<(), InstallError> {
     ]);
     installer.checked(&mut nvcc)?;
     patch_genie3_openfold_source(&target.join("scripts/setup/setup.sh"))?;
+    patch_genie3_openfold_gpu_targets(&target.join("scripts/setup/setup.sh"))?;
     patch_genie3_zhanggroup_downloads(&target.join("scripts/setup/setup.sh"))?;
     run_bash_with_conda(
         installer,
@@ -524,6 +525,38 @@ fn patch_genie3_openfold_source(script: &Path) -> Result<(), InstallError> {
             script.display()
         )));
     }
+    fs::write(script, updated).map_err(|error| {
+        InstallError::InvalidConfiguration(format!(
+            "unable to update Genie 3 setup script {}: {error}",
+            script.display()
+        ))
+    })
+}
+
+/// OpenFold's setup.py compiles its CUDA kernel for only the GPU it finds, if it finds one, and
+/// otherwise for every architecture its CUDA version supports. Hiding the GPU from that one build
+/// gives the latter, so the kernel also runs on a different GPU than it was installed on, e.g. a
+/// compute node started as another instance type.
+fn patch_genie3_openfold_gpu_targets(script: &Path) -> Result<(), InstallError> {
+    let source = fs::read_to_string(script).map_err(|error| {
+        InstallError::InvalidConfiguration(format!(
+            "unable to read Genie 3 setup script {}: {error}",
+            script.display()
+        ))
+    })?;
+    let needle =
+        format!("run_conda_python_module pip install --no-build-isolation {GENIE3_OPENFOLD_URL}");
+    let replacement = format!("CUDA_VISIBLE_DEVICES= {needle}");
+    if source.contains(&replacement) {
+        return Ok(());
+    }
+    if !source.contains(&needle) {
+        return Err(InstallError::InvalidConfiguration(format!(
+            "Genie 3 setup script {} no longer contains its expected OpenFold install line",
+            script.display()
+        )));
+    }
+    let updated = source.replace(&needle, &replacement);
     fs::write(script, updated).map_err(|error| {
         InstallError::InvalidConfiguration(format!(
             "unable to update Genie 3 setup script {}: {error}",
