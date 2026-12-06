@@ -26,7 +26,6 @@ mod chai1;
 mod common;
 mod conda_tools;
 mod gromacs;
-mod gxtb;
 mod igblast;
 mod model_cache;
 mod opendde;
@@ -36,6 +35,7 @@ pub(crate) mod protein_mpnn;
 pub(crate) mod psi4;
 pub(crate) mod pyscf;
 mod python_tools;
+mod releases;
 mod uninstall;
 mod xtb;
 
@@ -186,8 +186,9 @@ pub struct InstallConfig {
     pub prewarm_opendde: bool,
     pub igblast_version: String,
     pub netsolp_models_url: Option<String>,
-    /// conda-forge release, on Linux and macOS. Windows has one pinned release; see `gromacs.rs`.
-    pub gromacs_version: String,
+    /// conda-forge release, on Linux and macOS; `None` for the newest. Windows always gets the
+    /// newest; see `gromacs.rs`.
+    pub gromacs_version: Option<String>,
     pub gromacs_prefix: Option<PathBuf>,
 }
 
@@ -205,7 +206,7 @@ impl InstallConfig {
             prewarm_opendde: true,
             igblast_version: "1.22.0".to_owned(),
             netsolp_models_url: None,
-            gromacs_version: "2026.3".to_owned(),
+            gromacs_version: None,
             gromacs_prefix: None,
         }
     }
@@ -241,7 +242,7 @@ impl InstallConfig {
             self.netsolp_models_url = first_env(&["NETSOLP_MODELS_URL"]);
         }
         if let Some(value) = first_env(&["GROMACS_VERSION"]) {
-            self.gromacs_version = value;
+            self.gromacs_version = Some(value);
         }
         if self.gromacs_prefix.is_none() {
             self.gromacs_prefix = first_env_path(&["GROMACS_INSTALL_PREFIX"]);
@@ -458,11 +459,8 @@ impl Installer {
 
     /// Locate a tool's installed console entry point in its managed environment.
     pub fn executable_path(&self, tool: Tool) -> PathBuf {
-        if tool == Tool::Xtb {
-            return xtb::executable(self);
-        }
-        if tool == Tool::Gxtb {
-            return gxtb::executable(self);
+        if matches!(tool, Tool::Xtb | Tool::Gxtb) {
+            return xtb::executable(self, tool);
         }
         if tool == Tool::Gromacs {
             return gromacs::executable(self);
@@ -555,8 +553,7 @@ impl Installer {
             Tool::ProteinMpnn => protein_mpnn::install_protein(self),
             Tool::LigandMpnn => protein_mpnn::install_ligand(self),
             Tool::IgBlast => igblast::install(self),
-            Tool::Xtb => xtb::install(self),
-            Tool::Gxtb => gxtb::install(self),
+            Tool::Xtb | Tool::Gxtb => xtb::install(self, tool),
             Tool::Psi4 => psi4::install(self),
             Tool::PyScf => pyscf::install(self),
             Tool::Gromacs => gromacs::install(self),

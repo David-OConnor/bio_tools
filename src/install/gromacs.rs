@@ -3,6 +3,8 @@
 //! The project publishes source only. Linux and macOS use conda-forge. conda-forge skips Windows,
 //! which uses <https://github.com/Arifmaulanaazis/Gromacs-Prebuild-Windows>. Linux and Windows get
 //! CUDA builds. macOS gets a CPU build: conda-forge has no GPU build there.
+//!
+//! Always the newest release, unless `GROMACS_VERSION` names one (Linux and macOS only).
 
 use std::{
     env, fs,
@@ -13,15 +15,10 @@ use std::{
 use super::{
     InstallError, Installer,
     common::{CONDA_FORGE, ScratchDir, executable_name},
+    releases::{self, GithubRelease},
 };
 
-/// The newest release with a Windows CUDA build. This is its AVX2 archive: the AVX-512 one crashes
-/// on CPUs without AVX-512, and GROMACS's install guide notes AVX2 can be faster on GPU runs.
-const WINDOWS_VERSION: &str = "2026.2";
-const WINDOWS_RELEASES: &str =
-    "https://github.com/Arifmaulanaazis/Gromacs-Prebuild-Windows/releases/download";
-/// Pinned because a community release asset can be replaced after publication.
-const WINDOWS_SHA256: &str = "c2de89055c7c0491914d4e116821d500e9be9ed52960e8171a7a423a9d009543";
+const WINDOWS_REPO: &str = "Arifmaulanaazis/Gromacs-Prebuild-Windows";
 
 /// Absent from source builds made by earlier versions of this recipe, so those get replaced.
 const VERSION_MARKER: &str = ".version";
@@ -42,28 +39,49 @@ pub(super) fn executable(installer: &Installer) -> PathBuf {
 pub(super) fn install(installer: &mut Installer) -> Result<(), InstallError> {
     let target = prefix(installer);
     let executable = executable(installer);
-    let version = if cfg!(target_os = "windows") {
-        WINDOWS_VERSION.to_owned()
-    } else {
-        installer.config.gromacs_version.clone()
-    };
     let installed = fs::read_to_string(target.join(VERSION_MARKER)).unwrap_or_default();
+    let installed = installed.trim();
 
-    if installed.trim() == version && executable.is_file() {
-        installer.note(format!("GROMACS {version} is already installed"));
+    // The Windows release is kept for its assets.
+    let wanted = if cfg!(target_os = "windows") {
+        releases::latest_github_release(WINDOWS_REPO)
+            .map(|release| (release.version.clone(), Some(release)))
+    } else if let Some(version) = installer.config.gromacs_version.clone() {
+        Ok((version, None))
     } else {
-        check_hardware(installer)?;
+        let micromamba = installer.micromamba_command()?;
+        let spec = format!("gromacs=*={}", conda_build());
+        releases::newest_conda_forge_version(installer, micromamba, &spec)
+            .map(|version| (version, None))
+    };
 
-        if cfg!(target_os = "windows") {
-            install_windows_release(installer, &target)?;
-        } else {
-            install_conda_package(installer, &target, &version)?;
+    let version = match wanted {
+        Ok((version, _)) if version == installed && executable.is_file() => {
+            installer.note(format!("GROMACS {version} is already installed"));
+            version
         }
+        Ok((version, release)) => {
+            check_hardware(installer)?;
 
-        fs::write(target.join(VERSION_MARKER), format!("{version}\n")).map_err(|error| {
-            InstallError::io("unable to write the GROMACS version marker", error)
-        })?;
-    }
+            match release {
+                Some(release) => install_windows_release(installer, &target, &release)?,
+                None => install_conda_package(installer, &target, &version)?,
+            }
+
+            fs::write(target.join(VERSION_MARKER), format!("{version}\n")).map_err(|error| {
+                InstallError::io("unable to write the GROMACS version marker", error)
+            })?;
+            version
+        }
+        // Offline, or rate-limited by GitHub.
+        Err(error) if executable.is_file() => {
+            installer.note(format!(
+                "Unable to look up the newest GROMACS; keeping the installed one: {error}"
+            ));
+            installed.to_owned()
+        }
+        Err(error) => return Err(error),
+    };
 
     verify_full_performance(installer, &executable)?;
     installer.note(format!(
@@ -104,35 +122,50 @@ fn install_conda_package(
 ) -> Result<(), InstallError> {
     clear_previous(installer, target)?;
 
-    // `nompi` is the thread-MPI build, whose binary is the `gmx` the adapters call. Its `bin/gmx`
-    // is a wrapper that picks the best SIMD build for this CPU, so needs no activation.
-    // `nompi_h` excludes the double-precision CPU build.
-    let build = if cfg!(target_os = "macos") {
-        "nompi_h*"
-    } else {
-        "nompi_cuda_*"
-    };
-
     let mut create = installer.micromamba_command()?;
     create
         .args(["create", "--yes", "--prefix"])
         .arg(target)
         .args(["-c", CONDA_FORGE])
-        .arg(format!("gromacs={version}={build}"));
+        .arg(format!("gromacs={version}={}", conda_build()));
     installer.checked(&mut create)
 }
 
-fn install_windows_release(installer: &Installer, target: &Path) -> Result<(), InstallError> {
-    let asset = format!("Gromacs.{WINDOWS_VERSION}.Prebuild.Windows.X64.CUDA13.0.zip");
+/// `nompi` is the thread-MPI build, whose binary is the `gmx` the adapters call. Its `bin/gmx` is a
+/// wrapper that picks the best SIMD build for this CPU, so needs no activation. `nompi_h` excludes
+/// the double-precision CPU build.
+fn conda_build() -> &'static str {
+    if cfg!(target_os = "macos") {
+        "nompi_h*"
+    } else {
+        "nompi_cuda_*"
+    }
+}
+
+/// The CUDA build's AVX2 archive: the AVX-512 one crashes on CPUs without AVX-512, and GROMACS's
+/// install guide notes AVX2 can be faster on GPU runs. A community asset can be replaced after
+/// publication; it is checked against the SHA-256 GitHub reports for it.
+fn install_windows_release(
+    installer: &Installer,
+    target: &Path,
+    release: &GithubRelease,
+) -> Result<(), InstallError> {
+    let asset = release
+        .asset(|name| {
+            name.contains(".Prebuild.Windows.X64.CUDA")
+                && !name.contains("AVX512")
+                && name.ends_with(".zip")
+        })
+        .ok_or_else(|| {
+            InstallError::InvalidConfiguration(format!(
+                "GROMACS {} has no Windows CUDA build",
+                release.version
+            ))
+        })?;
+
     let parent = target.parent().unwrap_or(installer.tools_root());
     let scratch = ScratchDir::new_in(parent, "gromacs")?;
-    let archive = scratch.path().join(&asset);
-
-    installer.download(
-        &format!("{WINDOWS_RELEASES}/{WINDOWS_VERSION}/{asset}"),
-        &archive,
-    )?;
-    check_sha256(installer, &archive)?;
+    let archive = releases::download_asset(installer, asset, scratch.path())?;
 
     let unpacked = scratch.path().join("unpacked");
     installer.extract_archive(&archive, &unpacked)?;
@@ -145,27 +178,6 @@ fn install_windows_release(installer: &Installer, target: &Path) -> Result<(), I
             error,
         )
     })
-}
-
-/// `certutil` ships with Windows, which is the only platform this runs on.
-fn check_sha256(installer: &Installer, file: &Path) -> Result<(), InstallError> {
-    let mut hash = Command::new("certutil");
-    hash.arg("-hashfile").arg(file).arg("SHA256");
-    let output = installer.capture(&mut hash)?;
-
-    // Older Windows versions space the digits out.
-    let matches = String::from_utf8_lossy(&output.stdout)
-        .lines()
-        .any(|line| line.replace(' ', "").eq_ignore_ascii_case(WINDOWS_SHA256));
-
-    if matches {
-        Ok(())
-    } else {
-        Err(InstallError::InvalidConfiguration(format!(
-            "{} does not match its pinned SHA-256",
-            file.display()
-        )))
-    }
 }
 
 /// The install tree in an unpacked release: the archive's root, or a single folder within it.

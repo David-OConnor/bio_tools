@@ -1,11 +1,15 @@
+//! Psi4 from conda-forge, always the newest release.
+
 use std::{
     env,
     path::{self, PathBuf},
+    process::Command,
 };
 
 use super::{
     InstallError, Installer,
     common::{CONDA_FORGE, ScratchDir},
+    releases,
 };
 use crate::{
     run::{self, CommandSpec},
@@ -13,9 +17,7 @@ use crate::{
 };
 
 const TOOL: Tool = Tool::Psi4;
-const PSI4: &str = "psi4==1.11";
-const PYTHON: &str = "python=3.15";
-/// Optional add-ons Psi4 1.11's conda-forge build supports: DFT-D3, DFT-D4, gCP,
+/// Optional add-ons Psi4's conda-forge build supports: DFT-D3, DFT-D4, gCP,
 /// geomeTRIC, EFP and Basis Set Exchange.
 /// https://psicode.org/psi4manual/master/interfacing.html
 const ADD_ONS: &[&str] = &[
@@ -33,31 +35,51 @@ const UNIX_ADD_ONS: &[&str] = &["adcc", "pyddx"];
 
 pub(super) fn install(installer: &mut Installer) -> Result<(), InstallError> {
     let prefix = installer.environment_path(TOOL);
-    let action = if prefix.join("conda-meta/history").is_file() {
-        "install"
-    } else {
-        "create"
-    };
-    let mut command = installer.micromamba_command()?;
-    command
-        .args([action, "--yes", "--prefix"])
-        .arg(prefix)
-        .args(["--override-channels", "-c", CONDA_FORGE, PSI4, PYTHON])
-        .args(ADD_ONS);
-    if !cfg!(windows) {
-        command.args(UNIX_ADD_ONS);
+    let exists = prefix.join("conda-meta/history").is_file();
+    let action = if exists { "install" } else { "create" };
+
+    let search = micromamba(installer)?;
+    let newest = releases::conda_forge_builds(installer, search, "psi4").and_then(|builds| {
+        let version = releases::newest_version(&builds, "psi4")?;
+        let python = releases::newest_python(&builds, &version);
+        Ok((version, python))
+    });
+
+    match newest {
+        Ok((version, python)) => {
+            let mut command = micromamba(installer)?;
+            command
+                .args([action, "--yes", "--prefix"])
+                .arg(&prefix)
+                .args(["--override-channels", "-c", CONDA_FORGE])
+                .arg(format!("psi4=={version}"))
+                .args(python.map(|python| format!("python={python}")))
+                .args(ADD_ONS);
+            if !cfg!(windows) {
+                command.args(UNIX_ADD_ONS);
+            }
+            installer.checked(&mut command)?;
+        }
+        Err(error) if exists => installer.note(format!(
+            "Unable to look up the newest Psi4; keeping the installed one: {error}"
+        )),
+        Err(error) => return Err(error),
     }
-    if cfg!(all(windows, target_arch = "aarch64")) {
-        // Psi4 publishes only win-64. Windows 11 on ARM can run it via x64 emulation.
-        command.env("CONDA_SUBDIR", "win-64");
-    }
-    installer.checked(&mut command)?;
 
     run::run(&installer.tool_command(TOOL).arg("--version")).map_err(|error| {
         InstallError::InvalidConfiguration(format!("Psi4 probe failed: {error}"))
     })?;
     installer.note(probe(installer)?);
     Ok(())
+}
+
+fn micromamba(installer: &mut Installer) -> Result<Command, InstallError> {
+    let mut command = installer.micromamba_command()?;
+    if cfg!(all(windows, target_arch = "aarch64")) {
+        // Psi4 publishes only win-64. Windows 11 on ARM can run it via x64 emulation.
+        command.env("CONDA_SUBDIR", "win-64");
+    }
+    Ok(command)
 }
 
 pub(crate) fn probe_command(installer: &Installer) -> CommandSpec {
