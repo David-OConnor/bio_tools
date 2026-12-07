@@ -309,17 +309,17 @@
       "name": "msa_server_mode",
       "label": "MSA server",
       "kind": "select",
-      "default": "protenix",
+      "default": "colabfold",
       "required": false,
-      "help": "Where missing protein MSAs are searched: the Protenix MSA service (https://protenix-server.com/api/msa; set MMSEQS_SERVICE_HOST_URL on the runner to use your own) or the public ColabFold MMseqs2 server (https://api.colabfold.com).",
+      "help": "Where missing protein MSAs are searched: the public ColabFold MMseqs2 server (https://api.colabfold.com; set MMSEQS_SERVICE_HOST_URL on the runner to use your own), or the Protenix MSA service (https://protenix-server.com/api/msa), which no longer accepts new searches. When a Protenix-server search fails, the protein is folded from its sequence alone and the result lists a warning.",
       "options": [
-        {
-          "value": "protenix",
-          "label": "Protenix server"
-        },
         {
           "value": "colabfold",
           "label": "ColabFold server"
+        },
+        {
+          "value": "protenix",
+          "label": "Protenix server"
         }
       ],
       "rows": null,

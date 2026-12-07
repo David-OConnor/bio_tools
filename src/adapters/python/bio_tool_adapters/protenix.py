@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 import re
 import tempfile
 from pathlib import Path
@@ -82,6 +83,12 @@ _MODIFICATION_KEYS = {
 }
 
 _BUNDLED = "bio-tools://protenix/"
+
+# Protenix sends both MSA modes to MMSEQS_SERVICE_HOST_URL, which defaults to its
+# own service even in "colabfold" mode. That service stopped accepting new MSA
+# submissions, so ColabFold mode is pointed at the public ColabFold server unless
+# the runner names its own.
+COLABFOLD_HOST_URL = "https://api.colabfold.com"
 
 
 def from_boxes(payload: dict[str, Any]) -> str:
@@ -386,7 +393,7 @@ def run(payload: dict[str, Any]) -> dict[str, Any]:
     cycles = integer(payload, "cycles", default=10, minimum=1, maximum=100)
     dtype = _choice(payload, "dtype", {"bf16", "fp32"}, "bf16")
     msa_server_mode = _choice(
-        payload, "msa_server_mode", {"protenix", "colabfold"}, "protenix"
+        payload, "msa_server_mode", {"protenix", "colabfold"}, "colabfold"
     )
     triatt_kernel = _choice(
         payload,
@@ -482,9 +489,15 @@ def run(payload: dict[str, Any]) -> dict[str, Any]:
             use_rna_msa=use_rna_msa,
         )
         input_path.write_text(json.dumps(document, indent=2), encoding="utf-8")
+        environment = {}
+        if msa_server_mode == "colabfold":
+            environment["MMSEQS_SERVICE_HOST_URL"] = os.environ.get(
+                "MMSEQS_SERVICE_HOST_URL", COLABFOLD_HOST_URL
+            )
         result = run_command(
             [tool_script("protenix", "protenix", "PROTENIX_EXECUTABLE"), *arguments],
             cwd=workdir,
+            env=environment,
             artifacts=[output_path, input_path],
         )
         generated = readable_files(output_path)
@@ -518,14 +531,25 @@ def run(payload: dict[str, Any]) -> dict[str, Any]:
         "generated_files": generated,
         **result,
     }
+    warnings = []
     if failed:
         detail = _failure_detail(log, errors)
-        response["warnings"] = [
+        warnings.append(
             "Protenix wrote no structure for "
             + ", ".join(f'"{name}"' for name in failed)
             + "."
             + (f" {detail}" if detail else " See the run log for details.")
-        ]
+        )
+    # In "protenix" mode a failed search is logged and replaced by an MSA of
+    # the query alone, so the run succeeds with none of the MSA it asked for.
+    if use_msa and "Failed in searching MSA for" in log:
+        warnings.append(
+            "The MSA search did not complete for at least one protein, so Protenix "
+            "folded it from its sequence alone. See the run log for the server "
+            "error; the prediction is likely less accurate than with an MSA."
+        )
+    if warnings:
+        response["warnings"] = warnings
     return response
 
 
@@ -542,7 +566,13 @@ def _failure_detail(log: str, errors: str) -> str:
     detail = match.group(1).strip() if match else errors.strip()
     if not detail:
         return ""
-    return detail if len(detail) <= 2_000 else detail[:2_000] + "…"
+    detail = detail if len(detail) <= 2_000 else detail[:2_000] + "…"
+    if "msa search failed" in detail:
+        detail += (
+            " The MSA server returned no alignment for at least one protein; "
+            'its reply is in the run log after "MMSEQS2 failed".'
+        )
+    return detail
 
 
 # The reference data the installer fetches, with the size below which a file is
