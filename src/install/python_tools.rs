@@ -831,16 +831,29 @@ fn install_deepstabp(installer: &mut Installer) -> Result<(), InstallError> {
 }
 
 fn install_netsolp(installer: &mut Installer) -> Result<(), InstallError> {
+    // Upstream's PredictionServer ships requirements_cpu.txt and requirements_gpu.txt, which
+    // differ only in this package. predict.py uses the CUDA execution provider whenever torch
+    // reports a GPU.
+    let requirements: &[&str] = match installer.select_torch_backend()? {
+        TorchBackend::Cuda126 | TorchBackend::Cuda128 => &[
+            "fair-esm~=2.0.0",
+            "pandas",
+            "numpy<2",
+            "onnxruntime-gpu>=1.7.0",
+        ],
+        TorchBackend::Cpu | TorchBackend::Rocm72 => &[
+            "fair-esm~=2.0.0",
+            "pandas",
+            "numpy<2",
+            "onnxruntime>=1.7.0",
+        ],
+    };
     install_checkout_recipe(
         installer,
         UvRecipe {
             torch: &["torch==2.7.1"],
-            ..UvRecipe::simple(
-                Tool::NetSolP.slug(),
-                "3.11",
-                &["fair-esm~=2.0.0", "pandas", "numpy<2"],
-                &[],
-            )
+            verify: Some(("python", &["-c", "import onnxruntime, esm, pandas, torch"])),
+            ..UvRecipe::simple(Tool::NetSolP.slug(), "3.11", requirements, &[])
         },
         "https://github.com/tvinet/NetSolP-1.0",
         "NetSolP-1.0",
