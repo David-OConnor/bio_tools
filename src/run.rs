@@ -307,14 +307,20 @@ impl fmt::Display for RunError {
                 display_seconds(*timeout)
             ),
             Self::ExitFailure { output } => {
-                let code = output
-                    .return_code()
-                    .map(|code| code.to_string())
-                    .unwrap_or_else(|| "no exit code".to_owned());
+                let ending = match (output.return_code(), termination_signal(&output.status)) {
+                    (Some(code), _) => format!("The tool exited with code {code}"),
+                    // SIGKILL from outside a timeout is almost always the
+                    // kernel's OOM killer picking the largest process.
+                    (None, Some(9)) => "The tool was killed (SIGKILL), most likely by the \
+                                        kernel because the machine ran out of memory"
+                        .to_owned(),
+                    (None, Some(signal)) => format!("The tool was killed by signal {signal}"),
+                    (None, None) => "The tool exited with no exit code".to_owned(),
+                };
                 let detail = output.diagnostic(2_000);
                 write!(
                     formatter,
-                    "The tool exited with code {code}: {}",
+                    "{ending}: {}",
                     if detail.is_empty() {
                         "No diagnostic output was produced."
                     } else {
@@ -324,6 +330,17 @@ impl fmt::Display for RunError {
             }
         }
     }
+}
+
+#[cfg(unix)]
+fn termination_signal(status: &ExitStatus) -> Option<i32> {
+    use std::os::unix::process::ExitStatusExt;
+    status.signal()
+}
+
+#[cfg(not(unix))]
+fn termination_signal(_status: &ExitStatus) -> Option<i32> {
+    None
 }
 
 impl Error for RunError {
