@@ -432,17 +432,24 @@ fn install_esmfold(installer: &mut Installer) -> Result<(), InstallError> {
         .arg(&patch);
     installer.checked(&mut apply_patch)?;
 
+    // esm 3.4.1 calls cuEquivariance's attention_pair_bias with the (s, q, k, v, ...) signature,
+    // which 0.11 replaced; with 0.11 installed, its cuequivariance backend fails past 750 tokens.
     let requirement = source.to_string_lossy().into_owned();
     installer.create_venv(Tool::EsmFold2.slug(), "3.12")?;
     installer.pip_install(
         Tool::EsmFold2.slug(),
-        &[&requirement],
+        &[
+            &requirement,
+            "cuequivariance>=0.8.1,<0.11",
+            "cuequivariance-torch>=0.8.1,<0.11",
+            "cuequivariance-ops-torch-cu13>=0.8.1,<0.11",
+        ],
         PipOptions::default(),
     )?;
     let mut verify = Command::new(installer.venv_python(Tool::EsmFold2.slug()));
     verify.args([
         "-c",
-        "from inspect import signature; from esm.models.esmfold2 import ESMFold2InputBuilder, EsmFold2Model; from esm.models.hub import read_safetensors_dir; assert 'key_dtypes' in signature(read_safetensors_dir).parameters",
+        "from inspect import signature; from esm.models.esmfold2 import ESMFold2InputBuilder, EsmFold2Model; from esm.models.hub import read_safetensors_dir; from cuequivariance_torch import attention_pair_bias; assert 'key_dtypes' in signature(read_safetensors_dir).parameters; assert 's' in signature(attention_pair_bias).parameters",
     ]);
     installer.checked(&mut verify)
 }

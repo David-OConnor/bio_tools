@@ -69,7 +69,7 @@
       "kind": "textarea",
       "default": "O\nH 1 0.96\nH 1 0.96 2 104.5",
       "required": true,
-      "help": "Psi4 molecule syntax: Cartesian or Z-matrix rows, variables, -- between fragments, and directives such as units bohr, symmetry c1, no_com and pubchem:name. Angstroms by default.",
+      "help": "Psi4 molecule syntax: Cartesian or Z-matrix rows, variables, -- between fragments, and directives such as units bohr, symmetry c1, no_com and pubchem:name (a compound name, CID or formula; not SMILES). Angstroms by default.",
       "options": [],
       "rows": 8,
       "minimum": null,

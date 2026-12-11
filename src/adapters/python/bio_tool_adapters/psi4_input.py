@@ -109,6 +109,9 @@ NUMBER = r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?"
 # Method and basis strings, including CBS forms such as mp2/cc-pv[tq]z.
 MODEL = re.compile(r"[A-Za-z0-9()\[\]+*,./_-]+")
 OPTION_LINE = re.compile(rf"({IDENT})\s+(\S.*)")
+# Psi4's pubchem: takes a name, CID or formula; a namespace prefix such as smiles: is
+# searched as part of the name.
+PUBCHEM_NAMESPACE = re.compile(r"\s*pubchem\s*:\s*([A-Za-z]+)\s*[:=]", re.IGNORECASE)
 MEMORY = re.compile(rf"({NUMBER})\s*([kmgt]i?b|b)?", re.IGNORECASE)
 MEMORY_UNITS = {
     "b": 1, "kb": 10**3, "mb": 10**6, "gb": 10**9, "tb": 10**12,
@@ -230,6 +233,13 @@ def _coordinates(payload: Mapping[str, Any]) -> str:
     coordinates = text(payload, "coordinates", max_length=FIELDS["coordinates"].maxlength)
     if "}" in coordinates or '"""' in coordinates:
         raise ToolInputError("The molecular geometry cannot contain } or \"\"\".")
+    for line in coordinates.splitlines():
+        if match := PUBCHEM_NAMESPACE.match(line):
+            raise ToolInputError(
+                f"Psi4's pubchem: line takes a compound name, CID or formula, such as "
+                f"pubchem:benzene or pubchem:241, not {match[1]}:. For a SMILES string, "
+                "upload a molecule file with 3D coordinates instead."
+            )
     return coordinates
 
 
