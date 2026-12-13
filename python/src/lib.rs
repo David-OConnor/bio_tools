@@ -2,6 +2,7 @@ mod gromacs;
 mod metadata;
 mod molecule_file;
 mod run;
+mod xtb;
 
 use std::{collections::HashMap, env, path::PathBuf, time::Duration};
 
@@ -663,6 +664,7 @@ fn bio_tools(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(model_cache_environment, m)?)?;
     m.add_function(wrap_pyfunction!(chai1_example_msas, m)?)?;
     m.add_function(wrap_pyfunction!(chai1_kalign, m)?)?;
+    m.add_class::<xtb::PyXtbJob>()?;
     run::register(m)?;
     m.add_class::<PyTool>()?;
     m.add_class::<PyStatus>()?;

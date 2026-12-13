@@ -24,6 +24,7 @@ pub fn by_slug(slug: &str) -> Option<&'static str> {
         "genie3" => Some(include_str!("genie3.json")),
         "germinal" => Some(include_str!("germinal.json")),
         "gromacs" => Some(include_str!("gromacs.json")),
+        "gxtb" => Some(&super::gxtb::FIELDS),
         "highfold" => Some(include_str!("highfold.json")),
         "igblast" => Some(include_str!("igblast.json")),
         "igdesign" => Some(include_str!("igdesign.json")),
@@ -48,6 +49,7 @@ pub fn by_slug(slug: &str) -> Option<&'static str> {
         "tap" => Some(include_str!("tap.json")),
         "thermompnn" => Some(include_str!("thermompnn.json")),
         "tlimmuno" => Some(include_str!("tlimmuno.json")),
+        "xtb" => Some(include_str!("xtb.json")),
         _ => None,
     }
 }

@@ -36,6 +36,6 @@ pub const ENTRY: CatalogEntry = CatalogEntry {
         paper_url: Some("https://doi.org/10.1002/wcms.1493"),
         license: License::Lgpl3OrLater,
         license_url: None,
-        tested: false,
+        tested: true,
     },
 };

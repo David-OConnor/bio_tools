@@ -1,3 +1,7 @@
+use std::sync::LazyLock;
+
+use serde_json::{Value, json};
+
 use crate::{
     LaunchType, License, LicenseCategory, ProcessExpense, SpecData, ToolCategory,
     tool_definitions::{
@@ -5,6 +9,44 @@ use crate::{
         catalog::{CatalogEntry, Identity},
     },
 };
+
+/// This executable also runs the GFN methods, with their own solvation and cube options.
+pub(super) static FIELDS: LazyLock<String> = LazyLock::new(|| {
+    let mut form: Value = serde_json::from_str(include_str!("fields/xtb.json")).unwrap();
+    for field in form["fields"].as_array_mut().unwrap() {
+        match field["name"].as_str() {
+            Some("method") => {
+                field["default"] = json!("Gxtb");
+                field["options"]
+                    .as_array_mut()
+                    .unwrap()
+                    .insert(0, json!({"value": "Gxtb", "label": "g-xTB"}));
+                field["help"] = json!("This build also includes older GFN methods.");
+            }
+            Some("electronic_temp") => field["default"] = json!(0),
+            Some("solvation") => {
+                field["options"].as_array_mut().unwrap().extend([
+                    json!({"value": "Gbe", "label": "GBE"}),
+                    json!({"value": "Cosmo", "label": "COSMO"}),
+                ]);
+                field["help"] = json!(
+                    "GBE and COSMO are preliminary and include only electrostatic contributions. Use with caution for optimizations."
+                );
+            }
+            Some("density_cube") => {
+                field["hidden_when"] = json!({"field": "method", "pattern": "^Gxtb$"});
+            }
+            _ => {}
+        }
+    }
+    for group in form["field_groups"].as_array_mut().unwrap() {
+        if matches!(group["label"].as_str(), Some("Calculation" | "Solvation")) {
+            group["docs_url"] = json!(ENTRY.spec.docs_url);
+        }
+    }
+
+    form.to_string()
+});
 
 /// Costlier than GFN2-xTB, but still seconds to minutes for most molecules.
 pub const ENTRY: CatalogEntry = CatalogEntry {
@@ -34,6 +76,6 @@ pub const ENTRY: CatalogEntry = CatalogEntry {
         paper_url: Some("https://doi.org/10.26434/chemrxiv-2025-bjxvt"),
         license: License::Gpl3Only,
         license_url: Some("https://github.com/grimme-lab/g-xtb/blob/main/LICENSE"),
-        tested: false,
+        tested: true,
     },
 };
