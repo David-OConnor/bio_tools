@@ -202,20 +202,7 @@ pub(super) fn install(installer: &mut Installer, tool: Tool) -> Result<(), Insta
         ),
         Tool::NetSolP => install_netsolp(installer),
         Tool::DeepStabP => install_deepstabp(installer),
-        Tool::DlkCat => install_checkout_recipe(
-            installer,
-            UvRecipe {
-                torch: &["torch==2.7.1"],
-                ..UvRecipe::simple(
-                    Tool::DlkCat.slug(),
-                    "3.10",
-                    &["numpy<2", "rdkit", "scikit-learn"],
-                    &[],
-                )
-            },
-            "https://github.com/SysBioChalmers/DLKcat",
-            "DLKcat",
-        ),
+        Tool::DlkCat => install_dlkcat(installer),
         Tool::CatPred => install_catpred(installer),
         Tool::Anarcii => install_recipe(
             installer,
@@ -910,6 +897,60 @@ fn copy_support_script(
         )
     })?;
     Ok(())
+}
+
+pub(crate) const DLKCAT_DATA: &str = "DLKcat/DeeplearningApproach/Data";
+pub(crate) const DLKCAT_INPUTS: &[&str] = &[
+    "input/fingerprint_dict.pickle",
+    "input/atom_dict.pickle",
+    "input/bond_dict.pickle",
+    "input/edge_dict.pickle",
+    "input/sequence_dict.pickle",
+];
+pub(crate) const DLKCAT_PROBE: &[&str] = &[
+    "-I",
+    "-c",
+    "import requests, numpy, torch; from rdkit import Chem; from sklearn import metrics",
+];
+
+fn install_dlkcat(installer: &mut Installer) -> Result<(), InstallError> {
+    let slug = Tool::DlkCat.slug();
+    install_checkout_recipe(
+        installer,
+        UvRecipe {
+            torch: &["torch==2.7.1"],
+            verify: Some(("python", DLKCAT_PROBE)),
+            ..UvRecipe::simple(
+                slug,
+                "3.10",
+                &["numpy<2", "rdkit", "requests", "scikit-learn"],
+                &[],
+            )
+        },
+        "https://github.com/SysBioChalmers/DLKcat",
+        "DLKcat",
+    )?;
+
+    // The runner loads these dictionaries at import time. Skip the training arrays.
+    const UNPACK: &str = "\
+import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
+
+data = Path(sys.argv[1])
+members = sys.argv[2:]
+with ZipFile(data / 'input.zip') as archive, TemporaryDirectory(dir=data) as tmp:
+    archive.extractall(tmp, members=members)
+    (data / 'input').mkdir(exist_ok=True)
+    for name in members:
+        (Path(tmp) / name).replace(data / name)";
+    let mut unpack = Command::new(installer.venv_python(slug));
+    unpack
+        .args(["-I", "-c", UNPACK])
+        .arg(installer.tools_root().join(DLKCAT_DATA))
+        .args(DLKCAT_INPUTS);
+    installer.checked(&mut unpack)
 }
 
 fn install_catpred(installer: &mut Installer) -> Result<(), InstallError> {

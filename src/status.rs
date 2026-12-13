@@ -6,7 +6,7 @@ use std::{env, fs, path::PathBuf, time::Duration};
 
 pub use crate::install::{StatusKind, ToolStatus};
 use crate::{
-    install::{InstallError, Installer, openfold3},
+    install::{InstallError, Installer, openfold3, python_tools},
     run::{CaptureLimits, CommandOutput, CommandSpec, ExitPolicy, RunError},
     tool_definitions::Tool,
 };
@@ -208,6 +208,7 @@ pub fn status_full(installer: &Installer, tool: Tool) -> ToolStatus {
     if !output.status.success()
         && (tool == Tool::PyScf
             || tool == Tool::EsmC
+            || tool == Tool::DlkCat
             || tool == Tool::OpenFold3
             || detail.is_empty()
             || detail
@@ -381,6 +382,13 @@ fn probe_command(installer: &Installer, tool: Tool) -> Option<CommandSpec> {
             "from esm.models.esmc import EsmcForMaskedLM, EsmcTokenizer",
         ]));
     }
+    if tool == Tool::DlkCat {
+        return Some(
+            installer
+                .tool_python_command(tool)
+                .args(python_tools::DLKCAT_PROBE),
+        );
+    }
     if tool == Tool::CatPred {
         // The prediction pipeline rather than the package: it is what the
         // adapter calls, and it imports the RDKit and pandas stack a working
@@ -505,6 +513,14 @@ fn required_paths(installer: &Installer, tool: Tool) -> Vec<(PathBuf, &'static s
         .iter()
         .map(|(path, description)| (root.join(path), *description))
         .collect();
+    if tool == Tool::DlkCat {
+        let data = root.join(python_tools::DLKCAT_DATA);
+        paths.extend(
+            python_tools::DLKCAT_INPUTS
+                .iter()
+                .map(|name| (data.join(name), "DLKcat input dictionary")),
+        );
+    }
     if tool == Tool::Psi4 {
         paths.push((installer.executable_path(tool), "Psi4 launcher"));
     }

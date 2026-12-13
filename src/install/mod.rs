@@ -34,7 +34,7 @@ mod package_cache;
 pub(crate) mod protein_mpnn;
 pub(crate) mod psi4;
 pub(crate) mod pyscf;
-mod python_tools;
+pub(crate) mod python_tools;
 mod releases;
 mod uninstall;
 mod xtb;
